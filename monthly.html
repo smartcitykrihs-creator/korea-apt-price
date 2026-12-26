@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>서울 법정동 월별 아파트 가격지수</title>
+<link href="vendor/maplibre-gl.css" rel="stylesheet" />
+<style>
+  :root {
+    --font-stack: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "맑은 고딕", Roboto, sans-serif;
+  }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; font-family: var(--font-stack); }
+  #map { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #111; }
+
+  #legend {
+    position: absolute; top: 16px; right: 16px; z-index: 5;
+    background: rgba(20,20,24,0.85); color: #eee; padding: 12px 14px;
+    border-radius: 8px; font-size: 12px; line-height: 1.5; width: 230px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  #legend h3 { margin: 0 0 6px 0; font-size: 13px; }
+  #legend .caption { font-weight: 700; color: #ffd166; margin-bottom: 8px; }
+  .legend-row { display: flex; align-items: center; margin: 2px 0; }
+  .swatch { width: 16px; height: 12px; margin-right: 8px; border: 1px solid rgba(255,255,255,0.25); flex: none; }
+  .legend-note { margin-top: 8px; color: #aaa; font-size: 11px; }
+
+  #controls {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+    background: rgba(20,20,24,0.88); color: #eee; padding: 10px 16px 14px 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  #month-display {
+    position: absolute; top: 16px; left: 16px; z-index: 5;
+    color: #fff; font-size: 34px; font-weight: 700;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+    background: rgba(20,20,24,0.55); padding: 6px 14px; border-radius: 8px;
+  }
+  #month-display .sub { font-size: 13px; font-weight: 400; color: #ccc; display: block; }
+
+  .ctrl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ctrl-row label { font-size: 12px; color: #ccc; white-space: nowrap; }
+  input[type=range] { flex: 1; min-width: 160px; }
+  button#playBtn {
+    background: #2a6f97; color: #fff; border: none; border-radius: 6px;
+    padding: 6px 14px; cursor: pointer; font-size: 13px; min-width: 64px;
+  }
+  button#playBtn:hover { background: #3a8bb8; }
+
+  #tooltip {
+    position: absolute; z-index: 10; pointer-events: none;
+    background: rgba(15,15,18,0.95); color: #eee; padding: 8px 10px;
+    border-radius: 6px; font-size: 12px; line-height: 1.6; display: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.5); max-width: 240px;
+  }
+  #tooltip b { color: #ffd166; }
+  #loading {
+    position: absolute; inset: 0; z-index: 20; background: #111;
+    color: #ccc; display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .maplibregl-ctrl-top-left { top: 92px; }
+  .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: 96px; }
+  @media (max-width: 640px) {
+    #month-display { font-size: 22px; top: 10px; left: 10px; padding: 5px 10px; max-width: 42vw; }
+    #month-display .sub { font-size: 11px; }
+    #legend { top: 10px; right: 10px; width: 160px; padding: 8px 10px; font-size: 11px; line-height: 1.35; }
+    #legend .legend-note { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+<div id="loading">데이터 불러오는 중…</div>
+<div id="month-display"></div>
+<div id="legend"></div>
+<div id="controls">
+  <div class="ctrl-row">
+    <label for="monthSlider" style="min-width:60px;">월 선택</label>
+    <input type="range" id="monthSlider" min="0" max="0" step="1" value="0">
+    <button id="playBtn">▶ 재생</button>
+  </div>
+  <div class="ctrl-row">
+    <label for="elevSlider" style="min-width:60px;">높이 배율</label>
+    <input type="range" id="elevSlider" min="1" max="60" step="1" value="20">
+    <span id="elevVal" style="font-size:12px; color:#ccc; min-width:32px;">20x</span>
+  </div>
+</div>
+<div id="tooltip"></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/deck.gl.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ── 상수: 나중에 국내 타일로 교체하려면 이 값만 바꾸면 됨 ──
+  const TILE_STYLE_URL = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+  const DATA_URL = "data/seoul_bjd_monthly.json";
+
+  const INIT_VIEW = { longitude: 126.99, latitude: 37.55, zoom: 10, pitch: 45, bearing: 0 };
+  const COLUMN_RADIUS_M = 300;
+  const ELEVATION_OFFSET = 20; // v(음수 포함) + OFFSET, 0 아래로 내려가지 않도록 이후 Math.max(0, ...) 적용
+  const PLAY_INTERVAL_MS = 500; // 월당 0.5초
+
+  // 고정 색상 구간 — 절대 프레임별로 재계산하지 않음 (모든 월에 동일 적용)
+  // kepler_config_monthly.json 과 동일한 발산형(diverging) 팔레트를 재사용
+  const COLOR_BREAKS = [-10, -5, 0, 5, 10, 15];
+  const COLORS = [
+    [33, 102, 172],   // v < -10   진한 파랑
+    [103, 169, 207],  // -10 ~ -5  파랑
+    [209, 229, 240],  // -5 ~ 0    옅은 파랑
+    [253, 219, 199],  // 0 ~ 5     옅은 빨강
+    [239, 138, 98],   // 5 ~ 10    빨강
+    [178, 24, 43],    // 10 ~ 15   진한 빨강
+    [103, 0, 31],     // v >= 15   가장 진한 빨강
+  ];
+  const NO_DATA_COLOR = [110, 110, 110];
+
+  function colorForValue(v) {
+    if (v === null || v === undefined) return NO_DATA_COLOR;
+    for (let i = 0; i < COLOR_BREAKS.length; i++) {
+      if (v < COLOR_BREAKS[i]) return COLORS[i];
+    }
+    return COLORS[COLORS.length - 1];
+  }
+
+  function legendLabel(i) {
+    const b = COLOR_BREAKS;
+    if (i === 0) return `${b[0]}% 미만`;
+    if (i === b.length) return `${b[b.length - 1]}% 이상`;
+    return `${b[i - 1]} ~ ${b[i]}%`;
+  }
+
+  function buildLegend() {
+    const el = document.getElementById("legend");
+    let html = '<h3>지수 변동률(%)</h3>';
+    html += '<div class="caption">2025년 4분기 대비 누적 변동률(%)</div>';
+    for (let i = 0; i < COLORS.length; i++) {
+      const c = COLORS[i];
+      html += `<div class="legend-row">
+        <div class="swatch" style="background: rgb(${c[0]},${c[1]},${c[2]});"></div>
+        <div>${legendLabel(i)}</div>
+      </div>`;
+    }
+    html += '<div class="legend-row"><div class="swatch" style="background: rgb(110,110,110); opacity:0.5;"></div><div>데이터 없음 / 보간값(반투명)</div></div>';
+    html += '<div class="legend-note">기둥 높이 = 변동률(%) + 20 오프셋 · 반투명 기둥 = 최근 3개월 창에 실거래 없어 직전값 유지(보간)</div>';
+    html += '<div class="legend-note">시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 매매 실거래가 자료를 활용하여 작성.<br><a href="./" style="color:#8db0ff">← 목록</a></div>';
+    el.innerHTML = html;
+  }
+
+  // ── 상태 ──
+  let dataset = null;      // 원본 JSON
+  let monthIndex = 0;
+  let elevationScale = 20;
+  let playing = false;
+  let playTimer = null;
+  let deckOverlay = null;
+  let map = null;
+
+  function monthRecords(mIdx) {
+    const m = dataset.meta.months[mIdx];
+    const out = [];
+    for (const b of dataset.bjd) {
+      const rec = dataset.series[b.code][mIdx];
+      if (!rec) continue;
+      out.push({
+        code: b.code, name: b.name, sgg: b.sgg,
+        lon: b.lon, lat: b.lat, households: b.households,
+        m: rec.m, v: rec.v, n: rec.n, obs: rec.obs,
+      });
+    }
+    return out;
+  }
+
+  function getTooltipHtml(d) {
+    if (!d) return null;
+    const obsText = d.v === null ? "데이터 없음"
+      : (d.obs ? "실측값" : "보간값(직전 관측월 유지)");
+    const vText = d.v === null ? "—" : `${d.v > 0 ? "+" : ""}${d.v.toFixed(2)}%`;
+    return {
+      html: `<b>${d.name}</b> (${d.sgg})<br/>
+             기준월: ${d.m}<br/>
+             변동률: ${vText}<br/>
+             거래건수(당월): ${d.n}건<br/>
+             세대수: ${d.households.toLocaleString()}<br/>
+             구분: ${obsText}`,
+    };
+  }
+
+  function buildLayers() {
+    const data = monthRecords(monthIndex);
+    return [
+      new deck.ColumnLayer({
+        id: "bjd-columns",
+        data,
+        diskResolution: 6,
+        radius: COLUMN_RADIUS_M,
+        extruded: true,
+        elevationScale: elevationScale,
+        getPosition: (d) => [d.lon, d.lat],
+        getElevation: (d) => (d.v === null ? 0 : Math.max(0, d.v + ELEVATION_OFFSET)),
+        getFillColor: (d) => {
+          const c = colorForValue(d.v);
+          const alpha = d.v === null ? 0 : (d.obs ? 255 : 130);
+          return [c[0], c[1], c[2], alpha];
+        },
+        getLineColor: [20, 20, 20, 60],
+        lineWidthMinPixels: 1,
+        pickable: true,
+        autoHighlight: true,
+        highlightColor: [255, 255, 255, 120],
+        updateTriggers: {
+          getElevation: monthIndex,
+          getFillColor: monthIndex,
+        },
+        transitions: {
+          getElevation: 300,
+        },
+      }),
+    ];
+  }
+
+  function renderMonthLabel() {
+    const m = dataset.meta.months[monthIndex];
+    document.getElementById("month-display").innerHTML =
+      `${m}<span class="sub">기준: ${dataset.meta.base_period} 대비 누적 변동률</span>`;
+  }
+
+  function render() {
+    deckOverlay.setProps({ layers: buildLayers() });
+    renderMonthLabel();
+    document.getElementById("monthSlider").value = monthIndex;
+  }
+
+  function step() {
+    monthIndex = (monthIndex + 1) % dataset.meta.months.length;
+    render();
+  }
+
+  function setupTooltipDom() {
+    const tip = document.getElementById("tooltip");
+    return function onHover(info) {
+      if (info && info.object) {
+        const t = getTooltipHtml(info.object);
+        tip.innerHTML = t.html;
+        tip.style.display = "block";
+        tip.style.left = (info.x + 14) + "px";
+        tip.style.top = (info.y + 14) + "px";
+      } else {
+        tip.style.display = "none";
+      }
+    };
+  }
+
+  function init(data) {
+    dataset = data;
+    document.getElementById("loading").style.display = "none";
+
+    const slider = document.getElementById("monthSlider");
+    slider.max = dataset.meta.months.length - 1;
+    slider.value = 0;
+
+    map = new maplibregl.Map({
+      container: "map",
+      style: TILE_STYLE_URL,
+      center: [INIT_VIEW.longitude, INIT_VIEW.latitude],
+      zoom: INIT_VIEW.zoom,
+      pitch: INIT_VIEW.pitch,
+      bearing: INIT_VIEW.bearing,
+      antialias: true,
+    });
+    map.addControl(new maplibregl.NavigationControl(), "top-left");
+
+    const onHover = setupTooltipDom();
+
+    map.on("load", function () {
+      if (typeof deck === "undefined" || typeof deck.MapboxOverlay === "undefined") {
+        const msg = "deck.gl MapboxOverlay를 찾을 수 없습니다. CDN 로드 실패 가능성.";
+        console.error(msg);
+        const loadingEl = document.getElementById("loading");
+        loadingEl.textContent = msg;
+        loadingEl.style.display = "flex";
+        return;
+      }
+      deckOverlay = new deck.MapboxOverlay({
+        interleaved: true,
+        layers: buildLayers(),
+        getTooltip: (info) => (info && info.object ? getTooltipHtml(info.object) : null),
+        onHover: onHover,
+        onClick: onHover,
+      });
+      map.addControl(deckOverlay);
+      renderMonthLabel();
+
+      // 디버그/검증용 전역 노출 (window.__app)
+      window.__app = {
+        get map() { return map; },
+        get deckOverlay() { return deckOverlay; },
+        get monthIndex() { return monthIndex; },
+        get currentMonth() { return dataset.meta.months[monthIndex]; },
+        get dataset() { return dataset; },
+        get layers() { return deckOverlay && deckOverlay._deck ? deckOverlay._deck.props.layers : null; },
+      };
+    });
+
+    buildLegend();
+
+    slider.addEventListener("input", function () {
+      monthIndex = parseInt(slider.value, 10);
+      render();
+    });
+
+    const elevSlider = document.getElementById("elevSlider");
+    const elevVal = document.getElementById("elevVal");
+    elevSlider.addEventListener("input", function () {
+      elevationScale = parseInt(elevSlider.value, 10);
+      elevVal.textContent = elevationScale + "x";
+      render();
+    });
+
+    document.getElementById("playBtn").addEventListener("click", function () {
+      playing = !playing;
+      this.textContent = playing ? "⏸ 정지" : "▶ 재생";
+      if (playing) {
+        playTimer = setInterval(step, PLAY_INTERVAL_MS);
+      } else {
+        clearInterval(playTimer);
+      }
+    });
+  }
+
+  fetch(DATA_URL)
+    .then((r) => {
+      if (!r.ok) throw new Error("데이터 로드 실패: HTTP " + r.status);
+      return r.json();
+    })
+    .then(init)
+    .catch((err) => {
+      console.error(err);
+      document.getElementById("loading").textContent = "데이터 로드 오류: " + err.message;
+    });
+})();
+</script>
+</body>
+</html>

@@ -67,6 +67,16 @@
     #legend { top: 10px; right: 10px; width: 160px; padding: 8px 10px; font-size: 11px; line-height: 1.35; }
     #legend .legend-note { font-size: 10px; }
   }
+
+  #pop { width: min(980px, 94vw); height: min(640px, 86vh); padding: 0; border: 1px solid #475569; border-radius: 12px; background: #0f172a; color: #e2e8f0; overflow: hidden; }
+  #pop::backdrop { background: rgba(0,0,0,.5); }
+  #pop .pw { display: flex; flex-direction: column; height: 100%; }
+  #pop .ph { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #334155; font-size: 15px; }
+  #pop .ph b { flex: 1; }
+  #pop .ph a { color: #93c5fd; font-size: 13px; }
+  #pop .ph button { min-width: 0; width: 34px; height: 34px; padding: 0; font-size: 16px; background: #334155; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+  #pop iframe { flex: 1; width: 100%; border: 0; }
+  #pop .pf { margin: 0; padding: 6px 14px 9px; font-size: 12px; line-height: 1.5; color: #a3b1c6; }
 </style>
 </head>
 <body>
@@ -88,6 +98,26 @@
   </div>
 </div>
 <div id="tooltip"></div>
+<dialog id="pop" aria-labelledby="popt"><div class="pw"><div class="ph"><b id="popt"></b><a id="popa" target="_blank" rel="noopener">크게 보기</a><button type="button" id="popx" aria-label="닫기">✕</button></div>
+<div id="popb" style="flex:1;display:flex;min-height:0"></div>
+<p class="pf">2006년 1월~2026년 5월 매매 자료이며 해제된 거래는 제외했습니다. 계약일은 10일 단위 구간으로 제공되어 구간 안에 분산하여 표시합니다.</p></div></dialog>
+<script>
+function openTrades(gu, dong) {
+  const q = 's=' + encodeURIComponent('서울') + '&g=' + encodeURIComponent(gu) + '&d=' + encodeURIComponent(dong), d = document.getElementById('pop');
+  document.getElementById('popt').textContent = gu + ' ' + dong + ' 아파트 실거래가';
+  document.getElementById('popa').href = 'nationwide.html#' + q;
+  const f = document.createElement('iframe'); f.title = '실거래가 그래프'; f.src = 'nationwide.html#e=1&' + q;
+  document.getElementById('popb').replaceChildren(f);
+  if (!d.open) d.showModal();
+}
+(function () {
+  const d = document.getElementById('pop');
+  document.getElementById('popx').onclick = () => d.close();
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.addEventListener('close', () => document.getElementById('popb').replaceChildren());
+  document.addEventListener('keydown', e => { if (d.open && e.code !== 'Escape') e.stopPropagation(); }, true);
+})();
+</script>
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/deck.gl.min.js"></script>
@@ -146,6 +176,7 @@
     }
     html += '<div class="legend-row"><div class="swatch" style="background: rgb(110,110,110); opacity:0.5;"></div><div>데이터 없음 / 보간값(반투명)</div></div>';
     html += '<div class="legend-note">기둥 높이 = 변동률(%) + 20 오프셋 · 반투명 기둥 = 최근 3개월 창에 실거래 없어 직전값 유지(보간)</div>';
+    html += '<div class="legend-note" style="color:#ffd166">기둥을 클릭하면 그 동의 실거래가 그래프가 열립니다.</div>';
     html += '<div class="legend-note">시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 매매 실거래가 자료를 활용하여 작성.<br><a href="./" style="color:#8db0ff">← 목록</a></div>';
     el.innerHTML = html;
   }
@@ -289,7 +320,7 @@
         layers: buildLayers(),
         getTooltip: (info) => (info && info.object ? getTooltipHtml(info.object) : null),
         onHover: onHover,
-        onClick: onHover,
+        onClick: (info) => { if (info && info.object) { document.getElementById("tooltip").style.display = "none"; openTrades(info.object.sgg, info.object.name); } },
       });
       map.addControl(deckOverlay);
       renderMonthLabel();

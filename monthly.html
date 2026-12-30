@@ -107,7 +107,7 @@
 <script>
 const HQ = () => new URLSearchParams(location.hash.slice(1)), T_ = { j: 'j', w: 'w' }[HQ().get('t')] || 'm', RENT = T_ !== 'm', W_ = T_ === 'w', PN = { m: '가격', j: '보증금', w: '월세' }[T_], TN = { m: '매매', j: '전세', w: '월세' }[T_], EN = { m: '', j: '-jeonse', w: '-wolse' }[T_];
 document.querySelectorAll('#ty button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === T_); b.onclick = () => { if (b.dataset.t === T_) return; const h = typeof KEEP === 'function' ? KEEP() : HQ(); if (b.dataset.t === 'm') h.delete('t'); else h.set('t', b.dataset.t); history.replaceState(null, '', h.toString() ? '#' + h : location.pathname); location.reload(); }; });
-if (RENT) document.querySelector('#pop .pf').textContent = `2011년 1월~2026년 6월 ${TN} 계약 자료입니다. 2018년 이전의 계약일은 10일 단위입니다.`;
+if (RENT) document.querySelector('#pop .pf').textContent = `2011년 1월~2026년 12월 ${TN} 계약 자료입니다. 2018년 이전의 계약일은 10일 단위입니다.`;
 function openTrades(gu, dong) {
   const q = (RENT ? 't=' + T_ + '&' : '') + 's=' + encodeURIComponent('서울') + '&g=' + encodeURIComponent(gu) + '&d=' + encodeURIComponent(dong), d = document.getElementById('pop');
   document.getElementById('popt').textContent = gu + ' ' + dong + (RENT ? ` 아파트 ${W_ ? '월세' : '전세 보증금'}` : ' 아파트 실거래가');

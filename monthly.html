@@ -77,6 +77,8 @@
   #pop .ph button { min-width: 0; width: 34px; height: 34px; padding: 0; font-size: 16px; background: #334155; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
   #pop iframe { flex: 1; width: 100%; border: 0; }
   #pop .pf { margin: 0; padding: 6px 14px 9px; font-size: 12px; line-height: 1.5; color: #a3b1c6; }
+  #ty { display:inline-flex; gap:0; border:1px solid #64748b; border-radius:8px; overflow:hidden; position:absolute; z-index:6; left:16px; top:200px; } #ty button { min-width:0; border:0; border-radius:0; padding:7px 16px; font-size:14px; background:rgba(20,20,24,.85); color:#eee; cursor:pointer; } #ty button[aria-pressed=true] { background:#2a6f97; color:#fff; font-weight:700; }
+  @media (max-width: 640px) { #ty { left:10px; top:206px; } #ty button { padding:6px 10px; font-size:12px; } }
 </style>
 </head>
 <body>
@@ -85,6 +87,7 @@
 <div id="loading">데이터 불러오는 중…</div>
 <div id="month-display"></div>
 <div id="legend"></div>
+<div id="ty" role="group" aria-label="거래 유형"><button type="button" data-t="m">매매</button><button type="button" data-t="j">전세</button><button type="button" data-t="w">월세</button></div>
 <div id="controls">
   <div class="ctrl-row">
     <label for="monthSlider" style="min-width:60px;">월 선택</label>
@@ -102,9 +105,12 @@
 <div id="popb" style="flex:1;display:flex;min-height:0"></div>
 <p class="pf">2006년 1월~2026년 5월 매매 자료이며 해제된 거래는 제외했습니다. 계약일은 10일 단위 구간으로 제공되어 구간 안에 분산하여 표시합니다.</p></div></dialog>
 <script>
+const HQ = () => new URLSearchParams(location.hash.slice(1)), T_ = { j: 'j', w: 'w' }[HQ().get('t')] || 'm', RENT = T_ !== 'm', W_ = T_ === 'w', PN = { m: '가격', j: '보증금', w: '월세' }[T_], TN = { m: '매매', j: '전세', w: '월세' }[T_], EN = { m: '', j: '-jeonse', w: '-wolse' }[T_];
+document.querySelectorAll('#ty button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === T_); b.onclick = () => { if (b.dataset.t === T_) return; const h = typeof KEEP === 'function' ? KEEP() : HQ(); if (b.dataset.t === 'm') h.delete('t'); else h.set('t', b.dataset.t); history.replaceState(null, '', h.toString() ? '#' + h : location.pathname); location.reload(); }; });
+if (RENT) document.querySelector('#pop .pf').textContent = `2011년 1월~2026년 6월 ${TN} 계약 자료입니다. 2018년 이전의 계약일은 10일 단위입니다.`;
 function openTrades(gu, dong) {
-  const q = 's=' + encodeURIComponent('서울') + '&g=' + encodeURIComponent(gu) + '&d=' + encodeURIComponent(dong), d = document.getElementById('pop');
-  document.getElementById('popt').textContent = gu + ' ' + dong + ' 아파트 실거래가';
+  const q = (RENT ? 't=' + T_ + '&' : '') + 's=' + encodeURIComponent('서울') + '&g=' + encodeURIComponent(gu) + '&d=' + encodeURIComponent(dong), d = document.getElementById('pop');
+  document.getElementById('popt').textContent = gu + ' ' + dong + (RENT ? ` 아파트 ${W_ ? '월세' : '전세 보증금'}` : ' 아파트 실거래가');
   document.getElementById('popa').href = 'nationwide.html#' + q;
   const f = document.createElement('iframe'); f.title = '실거래가 그래프'; f.src = 'nationwide.html#e=1&' + q;
   document.getElementById('popb').replaceChildren(f);
@@ -127,7 +133,7 @@ function openTrades(gu, dong) {
 
   // ── 상수: 나중에 국내 타일로 교체하려면 이 값만 바꾸면 됨 ──
   const TILE_STYLE_URL = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
-  const DATA_URL = "data/seoul_bjd_monthly.json";
+  const DATA_URL = `data/seoul_bjd_monthly${EN}.json`;
 
   const INIT_VIEW = { longitude: 126.99, latitude: 37.55, zoom: 10, pitch: 45, bearing: 0 };
   const COLUMN_RADIUS_M = 300;
@@ -165,7 +171,7 @@ function openTrades(gu, dong) {
 
   function buildLegend() {
     const el = document.getElementById("legend");
-    let html = '<h3>지수 변동률(%)</h3>';
+    let html = '<h3>' + (RENT ? `3.3㎡당 ${TN === '전세' ? '전세 보증금' : '월세'} 변동률(%)` : '지수 변동률(%)') + '</h3>';
     html += '<div class="caption">2025년 4분기 대비 누적 변동률(%)</div>';
     for (let i = 0; i < COLORS.length; i++) {
       const c = COLORS[i];
@@ -175,9 +181,10 @@ function openTrades(gu, dong) {
       </div>`;
     }
     html += '<div class="legend-row"><div class="swatch" style="background: rgb(110,110,110); opacity:0.5;"></div><div>데이터 없음 / 보간값(반투명)</div></div>';
-    html += '<div class="legend-note">기둥 높이 = 변동률(%) + 20 오프셋 · 반투명 기둥 = 최근 3개월 창에 실거래 없어 직전값 유지(보간)</div>';
-    html += '<div class="legend-note" style="color:#ffd166">기둥을 클릭하면 그 동의 실거래가 그래프가 열립니다.</div>';
-    html += '<div class="legend-note">시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 매매 실거래가 자료를 활용하여 작성.<br><a href="./" style="color:#8db0ff">← 목록</a></div>';
+    html += '<div class="legend-note">기둥 높이 = 변동률(%) + 20 오프셋 · 반투명 기둥 = 최근 3개월 창에 ' + (RENT ? '계약이' : '실거래') + ' 없어 직전값 유지(보간)</div>';
+    html += '<div class="legend-note" style="color:#ffd166">기둥을 클릭하면 그 동의 ' + (RENT ? (W_ ? '월세' : '전세 보증금') : '실거래가') + ' 그래프가 열립니다.</div>';
+    if (RENT) html += `<div class="legend-note">갱신으로 신고된 계약${W_ ? '과 보증금이 월세의 26.7배를 넘는 계약' : ''}은 제외했습니다.</div>`;
+    html += '<div class="legend-note">시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 ' + (RENT ? '전월세' : '매매') + ' 실거래가 자료를 활용하여 작성.<br><a href="./" style="color:#8db0ff">← 목록</a></div>';
     el.innerHTML = html;
   }
 
@@ -214,7 +221,7 @@ function openTrades(gu, dong) {
       html: `<b>${d.name}</b> (${d.sgg})<br/>
              기준월: ${d.m}<br/>
              변동률: ${vText}<br/>
-             거래건수(당월): ${d.n}건<br/>
+             ${RENT ? '산정 계약건수' : '거래건수'}(당월): ${d.n}건<br/>
              세대수: ${d.households.toLocaleString()}<br/>
              구분: ${obsText}`,
     };

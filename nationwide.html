@@ -33,6 +33,8 @@
   body.embed .wrap > a, body.embed h1, body.embed .sub, body.embed .ctl, body.embed .note { display: none; }
   body.embed #state { margin: 2px 0 8px; }
   body.embed #box { height: auto; flex: 1; min-height: 160px; }
+  #ty { display:inline-flex; gap:0; border:1px solid #475569; border-radius:8px; overflow:hidden; margin:0 0 12px; } #ty button { min-width:0; border:0; border-radius:0; padding:7px 16px; font-size:14px; background:#1e293b; color:#e2e8f0; cursor:pointer; } #ty button[aria-pressed=true] { background:#2563eb; color:#fff; font-weight:700; }
+  body.embed #ty { display:none; }
 </style>
 </head>
 <body>
@@ -40,6 +42,7 @@
   <a href="./">← 목록</a>
   <h1>전국 아파트 실거래가 조회</h1>
   <p class="sub" id="sub"></p>
+  <div id="ty" role="group" aria-label="거래 유형"><button type="button" data-t="m">매매</button><button type="button" data-t="j">전세</button><button type="button" data-t="w">월세</button></div>
   <div class="ctl">
     <div><label for="sido">시도</label><select id="sido"><option value="">전국</option></select></div>
     <div><label for="sgg">시군구</label><select id="sgg" disabled><option value="">전체</option></select></div>
@@ -65,6 +68,10 @@
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+function KEEP() { const h = new URLSearchParams(); if (F.sido !== '' && R) { h.set('s', R.sidos[+F.sido]); if (F.sgg !== '') { h.set('g', R.sgg[+F.sgg][1]); if (F.dong !== '' && P) h.set('d', P.dongs[+F.dong]); } } return h; }
+const HQ = () => new URLSearchParams(location.hash.slice(1)), T_ = { j: 'j', w: 'w' }[HQ().get('t')] || 'm', RENT = T_ !== 'm', W_ = T_ === 'w', PN = { m: '가격', j: '보증금', w: '월세' }[T_], TN = { m: '매매', j: '전세', w: '월세' }[T_], EN = { m: '', j: '-jeonse', w: '-wolse' }[T_];
+document.querySelectorAll('#ty button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === T_); b.onclick = () => { if (b.dataset.t === T_) return; const h = typeof KEEP === 'function' ? KEEP() : HQ(); if (b.dataset.t === 'm') h.delete('t'); else h.set('t', b.dataset.t); history.replaceState(null, '', h.toString() ? '#' + h : location.pathname); location.reload(); }; });
+const NWD = { m: 'nw/', j: 'nwj/', w: 'nww/' }[T_], DV = W_ ? 1 : 1e4, UN = W_ ? '만' : '억', GO = '#94a3b8';
 const cv = $('c'), cx2 = cv.getContext('2d', { willReadFrequently: true });
 const T0 = Date.UTC(2006, 0, 1), DAY = 864e5;
 const BANDS = [[40, '40㎡ 미만', '#c084fc'], [60, '40~60㎡', '#60a5fa'], [85, '60~85㎡', '#22d3ee'], [102, '85~102㎡', '#4ade80'], [135, '102~135㎡', '#fbbf24'], [1e9, '135㎡ 이상', '#f87171']];
@@ -76,7 +83,7 @@ async function gz(url) {
   return new Response(r.body.pipeThrough(new DecompressionStream('gzip')));
 }
 const num = n => n.toLocaleString('ko-KR');
-const eok = p => p >= 1 ? num(+p.toFixed(2)) + '억 원' : num(Math.round(p * 1e4)) + '만 원';
+const eok = p => W_ ? num(+p.toFixed(1)) + '만 원' : p >= 1 ? num(+p.toFixed(2)) + '억 원' : num(Math.round(p * 1e4)) + '만 원';
 const dayOf = (y, m) => (Date.UTC(y, m, 1) - T0) / DAY;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function hsl(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))); return [f(0), f(8), f(4)]; }
@@ -87,7 +94,7 @@ const RAMP = ['#1e293b', '#3b2a6b', '#8b2f7d', '#d9485f', '#f98e52', '#fde58a', 
 function ramp(t) { const x = Math.min(.9999, Math.max(0, t)) * (RAMP.length - 1), i = Math.floor(x), f = x - i; return RAMP[i].map((v, k) => v + (RAMP[i + 1][k] - v) * f); }
 
 async function loadGrid(k) {
-  const a = new Uint16Array(await (await gz(`nw/g${k}.bin.gz`)).arrayBuffer());
+  const a = new Uint16Array(await (await gz(`${NWD}g${k}.bin.gz`)).arrayBuffer());
   let mx = 0, n = 0; for (const v of a) { n += v; if (v > mx) mx = v; }
   const oc = document.createElement('canvas'); oc.width = R.nt; oc.height = R.np;
   const o = oc.getContext('2d'), im = o.createImageData(R.nt, R.np);
@@ -103,27 +110,33 @@ async function loadGrid(k) {
   return { a, mx, n, img: oc, y0: R.lo + (lo - 2) * st, y1: R.lo + (hi + 3) * st };
 }
 async function loadSgg(i) {
-  const b = await (await gz(`nw/s${i}.bin.gz`)).arrayBuffer();
+  const b = await (await gz(RENT ? `${NWD}${R.code[i]}.bin.gz` : `nw/s${i}.bin.gz`)).arrayBuffer();
   const L = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L)));
   let o = 4 + L; const n = h.n;
   h.price = new Uint32Array(b, o, n); o += 4 * n;
   h.day = new Uint16Array(b, o, n); o += 2 * n;
   h.area = new Uint16Array(b, o, n); o += 2 * n;
   h.ci = new Uint16Array(b, o, n); o += 2 * n;
-  h.fl = new Int8Array(b, o, n);
+  h.fl = new Int8Array(b, o, n); o += n;
+  if (RENT) {                       // 읍면동과 단지의 이름은 별도 자료에서 연결
+    h.no = new Uint8Array(b, o, n); o += n; if (W_) { o += (4 - o % 4) % 4; h.dep = new Uint32Array(b, o, n); }
+    const [dg, cx] = await (R.names ||= Promise.all(['dong', 'cx'].map(async f => (await gz(NWD + f + '.json.gz')).json())));
+    const at = new Map(); h.dongs = []; dg.dongs.forEach((d, k) => { if (d[1] === i) { at.set(k, h.dongs.length); h.dongs.push(d[0]); } });
+    h.cx = []; for (const x of cx) if (at.has(x[1])) h.cx[x[2]] = [x[0] || '단지명 없음', at.get(x[1]), x[6]]; h.sido = R.sidos[R.sgg[i][0]]; h.sgg = R.sgg[i][1];
+  }
   return h;
 }
 
 const dayMax = () => R.last ? dayOf(Math.floor(R.last / 100), R.last % 100) : 0;
 function fit() {
-  if (G) home = { x0: -30, x1: dayMax() + 30, y0: G.y0, y1: G.y1 };
+  const X0 = RENT ? dayOf(2011, 0) - 30 : -30; if (G) home = { x0: X0, x1: dayMax() + 30, y0: G.y0, y1: G.y1 };
   else {
     const n = vis.length; let mx = 0;
     if (n) {
       const s = Float64Array.from(vis, i => P.price[i]).sort();
-      mx = (F.cx >= 0 || n < 3000 ? s[n - 1] : s[Math.floor(n * .999)]) / 1e4;
+      mx = (F.cx >= 0 || n < 3000 ? s[n - 1] : s[Math.floor(n * .999)]) / DV;
     }
-    home = { x0: -30, x1: dayMax() + 30, y0: 0, y1: (mx || 1) * 1.08 };
+    home = { x0: X0, x1: dayMax() + 30, y0: 0, y1: (mx || 1) * 1.08 };
   }
   V = { ...home };
 }
@@ -134,12 +147,13 @@ function select() {
   vis = Uint32Array.from(out);
   if (F.cx >= 0) { const t = P.areas.map(a => hex(BANDS.find(b => a < b[0])[2])); colr = i => t[P.area[i]]; }
   else { const t = P.cx.map(c => hsl(hash(c[0]) % 360, 65, 62)); colr = i => t[P.ci[i]]; }
+  if (RENT) { const f = colr, g = hex(GO); colr = i => P.no[i] ? g : f(i); }
   const by = new Map(), mn = F.cx >= 0 ? 3 : 10;
-  for (const i of vis) { const t = new Date(T0 + P.day[i] * DAY), m = (t.getUTCFullYear() - 2006) * 12 + t.getUTCMonth(); if (!by.has(m)) by.set(m, []); by.get(m).push(P.price[i]); }
-  med = [...by].filter(b => b[1].length >= mn).sort((a, b) => a[0] - b[0]).map(([m, v]) => { v.sort((a, b) => a - b); const h = v.length >> 1; return [dayOf(2006, m) + 15, (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) / 1e4]; });
+  for (const i of vis) { if (RENT && P.no[i]) continue; const t = new Date(T0 + P.day[i] * DAY), m = (t.getUTCFullYear() - 2006) * 12 + t.getUTCMonth(); if (!by.has(m)) by.set(m, []); by.get(m).push(P.price[i]); }
+  med = [...by].filter(b => b[1].length >= mn).sort((a, b) => a[0] - b[0]).map(([m, v]) => { v.sort((a, b) => a - b); const h = v.length >> 1; return [dayOf(2006, m) + 15, (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) / DV]; });
   const used = F.cx >= 0 ? BANDS.filter((b, k) => vis.some(i => { const a = P.areas[P.area[i]]; return a < b[0] && (k === 0 || a >= BANDS[k - 1][0]); })) : [];
   $('leg').innerHTML = used.map(b => `<span><i style="background:${b[2]}"></i>${b[1]}</span>`).join('') || '<span>점의 색은 단지를 구분합니다. 단지를 선택하면 전용면적별로 구분합니다.</span>';
-  $('leg').innerHTML += '<span><i style="background:#fff;height:3px;border-radius:0;width:18px;vertical-align:middle"></i>월별 중위가격(거래 ' + (F.cx >= 0 ? 3 : 10) + '건 이상인 달)</span>';
+  $('leg').innerHTML += '<span><i style="background:#fff;height:3px;border-radius:0;width:18px;vertical-align:middle"></i>' + (RENT ? '월별 중위 ' + PN + '(계약 ' : '월별 중위가격(거래 ') + (F.cx >= 0 ? 3 : 10) + '건 이상인 달)</span>' + (RENT ? `<span><i style="background:${GO}"></i>${W_ ? '갱신 계약, 보증금이 월세의 26.7배를 넘는 계약' : '갱신으로 신고된 계약'}(중위 ${PN} 산정에서 제외)</span>` : '');
 }
 
 const M = { l: 58, r: 12, t: 12, b: 30 };
@@ -157,7 +171,7 @@ function draw() {
     const s = Math.max(2, Math.round((n > 20000 ? 2 : n > 3000 ? 3 : 5) * D)), o = s >> 1;
     const L = M.l * D, Rr = (W - M.r) * D, Tt = M.t * D, B = (H - M.b) * D, kx = (Rr - L) / (V.x1 - V.x0), ky = (B - Tt) / (V.y1 - V.y0);
     for (let k = 0; k < n; k++) {
-      const i = vis[k], x = Math.round(L + (P.day[i] - V.x0) * kx) - o, y = Math.round(B - (P.price[i] / 1e4 - V.y0) * ky) - o;
+      const i = vis[k], x = Math.round(L + (P.day[i] - V.x0) * kx) - o, y = Math.round(B - (P.price[i] / DV - V.y0) * ky) - o;
       if (x < L || x + s > Rr || y < Tt || y + s > B) continue;
       const c = colr(i);
       for (let b = y; b < y + s; b++) for (let a = x, q = (b * w + x) * 4; a < x + s; a++, q += 4) {
@@ -190,12 +204,12 @@ function draw() {
   const line = (a, b, c, d) => { cx2.beginPath(); cx2.moveTo(a, b); cx2.lineTo(c, d); cx2.stroke(); };
   cx2.textAlign = 'right'; cx2.textBaseline = 'middle';
   let ys = [];
-  if (G) ys = [.01, .03, .1, .3, 1, 3, 10, 30, 100, 300].map(v => [Math.log10(v), v]);
+  if (G) ys = (W_ ? [1, 3, 10, 30, 100, 300, 1000, 3000] : [.01, .03, .1, .3, 1, 3, 10, 30, 100, 300]).map(v => [Math.log10(v), v]);
   else {
     const raw = (V.y1 - V.y0) / 6, e = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].map(k => k * e).find(k => k >= raw);
     for (let k = Math.ceil(Math.max(0, V.y0) / st); k * st <= V.y1; k++) ys.push([k * st, +(k * st).toPrecision(6)]);
   }
-  for (const [v, t] of ys) { const y = Y(v); if (y < M.t || y > H - M.b) continue; line(M.l, y, W - M.r, y); cx2.fillText(num(t) + '억', M.l - 6, y); }
+  for (const [v, t] of ys) { const y = Y(v); if (y < M.t || y > H - M.b) continue; line(M.l, y, W - M.r, y); cx2.fillText(num(t) + UN, M.l - 6, y); }
   cx2.textAlign = 'center'; cx2.textBaseline = 'top';
   const span = V.x1 - V.x0, mo = Math.max(1, span / 30.4 / ((W - M.l) / 62)), sm = [1, 2, 3, 6, 12, 24, 36, 60, 120].find(k => k >= mo) || 120;
   for (let m = Math.max(0, Math.floor(V.x0 / 30.44 / sm - 1) * sm); m < 400; m += sm) {
@@ -237,7 +251,7 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerleave', () => { if (!ptr.size) $('tip').style.display = 'none'; });
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function period(d) { const t = new Date(T0 + d * DAY), y = t.getUTCFullYear(), m = t.getUTCMonth(), k = Math.min(2, Math.floor((t.getUTCDate() - 1) / 10)); return `${y}년 ${m + 1}월 ${k * 10 + 1}~${k < 2 ? k * 10 + 10 : new Date(Date.UTC(y, m + 1, 0)).getUTCDate()}일`; }
+function period(d, one) { const t = new Date(T0 + d * DAY), y = t.getUTCFullYear(), m = t.getUTCMonth(); if (one && RENT && y >= 2019) return `${y}년 ${m + 1}월 ${t.getUTCDate()}일`; const k = Math.min(2, Math.floor((t.getUTCDate() - 1) / 10)); return `${y}년 ${m + 1}월 ${k * 10 + 1}~${k < 2 ? k * 10 + 10 : new Date(Date.UTC(y, m + 1, 0)).getUTCDate()}일`; }
 function hover(x, y) {
   const tip = $('tip'); let h = '';
   if (x < M.l || x > W - M.r || y < M.t || y > H - M.b) { tip.style.display = 'none'; return; }
@@ -247,10 +261,10 @@ function hover(x, y) {
     if (v) h = `<b>${period(iX(x))}</b><br>${eok(10 ** (R.lo + p * st))} ~ ${eok(10 ** (R.lo + (p + 1) * st))}<br>거래 ${num(v)}건`;
   } else if (P) {
     const kx = (W - M.l - M.r) / (V.x1 - V.x0), ky = (H - M.t - M.b) / (V.y1 - V.y0), a = iX(x), b = iY(y); let best = 324, bi = -1;
-    for (let k = 0; k < vis.length; k++) { const i = vis[k], dx = (P.day[i] - a) * kx; if (dx > 18 || dx < -18) continue; const dy = (P.price[i] / 1e4 - b) * ky, d = dx * dx + dy * dy; if (d < best) { best = d; bi = i; } }
+    for (let k = 0; k < vis.length; k++) { const i = vis[k], dx = (P.day[i] - a) * kx; if (dx > 18 || dx < -18) continue; const dy = (P.price[i] / DV - b) * ky, d = dx * dx + dy * dy; if (d < best) { best = d; bi = i; } }
     if (bi >= 0) {
-      const c = P.cx[P.ci[bi]], ar = P.areas[P.area[bi]], pr = P.price[bi] / 1e4;
-      h = `<b>${esc(c[0])}</b><br>${esc([P.sido, P.sido === '세종' ? '' : P.sgg, P.dongs[c[1]]].filter(Boolean).join(' '))}<br><b>${eok(pr)}</b> · 전용면적 ${ar}㎡<br>3.3㎡당 ${num(Math.round(P.price[bi] / (ar / 3.3)))}만 원<br>${P.fl[bi] === -128 ? '' : P.fl[bi] + '층 · '}${c[2] ? c[2] + '년 건축' : ''}<br>계약 ${period(P.day[bi])}`;
+      const c = P.cx[P.ci[bi]], ar = P.areas[P.area[bi]], pr = P.price[bi] / DV, u = P.price[bi] / (ar / 3.3);
+      h = `<b>${esc(c[0])}</b><br>${esc([P.sido, P.sido === '세종' ? '' : P.sgg, P.dongs[c[1]]].filter(Boolean).join(' '))}<br><b>${W_ ? '보증금 ' + (P.dep[bi] >= 1e4 ? num(+(P.dep[bi] / 1e4).toFixed(2)) + '억 원' : num(P.dep[bi]) + '만 원') + ' / 월세 ' : ''}${eok(pr)}</b> · 전용면적 ${ar}㎡(${(ar / 3.3058).toFixed(1)}평)<br>3.3㎡당 ${W_ ? '월세 ' + u.toFixed(1) : num(Math.round(u))}만 원<br>${P.fl[bi] === -128 ? '' : P.fl[bi] + '층 · '}${c[2] ? c[2] + '년 건축' : ''}<br>계약 ${period(P.day[bi], 1)}${RENT && P.no[bi] & 1 ? ' · 갱신' : ''}`;
     }
   }
   if (!h) { tip.style.display = 'none'; return; }
@@ -275,21 +289,21 @@ async function apply(level) {
         $('state').textContent = '자료를 불러오는 중입니다.';
         const p = await loadSgg(+F.sgg); if (my !== seq) return;
         P = p; G = null;
-        if (want) { const k = p.dongs.indexOf(want); if (k < 0) { P = null; V = null; $('state').textContent = `${want}의 아파트 매매 자료가 없습니다.`; return; } F.dong = String(k); want = ''; }
+        if (want) { const k = p.dongs.indexOf(want); if (k < 0) { P = null; V = null; $('state').textContent = `${want}의 아파트 ${TN} 자료가 없습니다.`; return; } F.dong = String(k); want = ''; }
         opts($('dong'), '전체', p.dongs.map((d, i) => [i, d || '읍면동 자료 없음']));
       }
       $('dong').value = F.dong; fillCx();
       select(); fit();
       const c = F.cx >= 0 ? P.cx[F.cx] : null;
       const nm = [P.sido, P.sido === '세종' ? '' : P.sgg, c ? P.dongs[c[1]] : F.dong === '' ? '' : P.dongs[F.dong], c ? c[0] : ''].filter(Boolean).join(' ');
-      let up = 0; for (const i of vis) if (P.price[i] / 1e4 > home.y1) up++;
-      $('state').innerHTML = `<b>${esc(nm)}</b> 개별 거래 <b id="cnt">${num(vis.length)}</b>건${up ? ` (가격이 높은 ${num(up)}건은 화면을 축소하면 표시됩니다)` : ''}`;
+      let up = 0; for (const i of vis) if (P.price[i] / DV > home.y1) up++;
+      $('state').innerHTML = `<b>${esc(nm)}</b> ${RENT ? '개별 계약' : '개별 거래'} <b id="cnt">${num(vis.length)}</b>건${up ? ` (가격이 높은 ${num(up)}건은 화면을 축소하면 표시됩니다)` : ''}`;
     } else {
       $('state').textContent = '자료를 불러오는 중입니다.';
       const k = F.sido === '' ? 0 : +F.sido + 1, g = await loadGrid(k); if (my !== seq) return;
       G = g; P = null; vis = null; opts($('dong'), '전체', []); fillCx(); fit();
-      $('state').innerHTML = `<b>${k ? R.sidos[k - 1] : '전국'}</b> 거래 밀도 <b id="cnt">${num(g.n)}</b>건. 시군구를 선택하면 개별 거래를 표시합니다.`;
-      $('leg').innerHTML = '<span>밝은 색일수록 거래가 많습니다. 가격 축은 로그 눈금입니다.</span>';
+      $('state').innerHTML = `<b>${k ? R.sidos[k - 1] : '전국'}</b> ${RENT ? '계약' : '거래'} 밀도 <b id="cnt">${num(g.n)}</b>건. 시군구를 선택하면 개별 ${RENT ? '계약' : '거래'}${RENT ? '을' : '를'} 표시합니다.`;
+      $('leg').innerHTML = '<span>밝은 색일수록 ' + (RENT ? '계약이' : '거래가') + ' 많습니다. ' + PN + ' 축은 로그 눈금입니다.</span>';
     }
     redraw();
   } catch (e) { if (my === seq) { console.error(e); $('state').textContent = '자료를 불러오지 못했습니다. 웹브라우저를 최신 판으로 갱신하거나 다시 시도하십시오. (' + e.message + ')'; } }
@@ -303,9 +317,16 @@ $('zi').onclick = () => V && zoomAt(W / 2, H / 2, 1.5); $('zo').onclick = () => 
 
 let want = '';
 window.addEventListener('resize', size);
-fetch('nw/regions.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(r => {
-  R = r; $('sub').textContent = `2006년 1월~${Math.floor(R.last / 100)}년 ${R.last % 100}월 매매 ${num(R.total)}건`;
+async function regions() {
+  if (!RENT) { const r = await fetch('nw/regions.json'); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+  const [m, g] = await Promise.all([gz(NWD + 'meta.json.gz').then(r => r.json()), fetch(NWD + 'grid.json').then(r => r.json())]);
+  return { ...g, last: +m.last.slice(0, 7).replace('-', ''), total: m.total, sidos: m.sidos.map(x => x[0]), sgg: m.gus.map((x, i) => [x[2], x[0], g.n[i]]), code: m.gus.map(x => x[1]) };
+}
+if (RENT) document.querySelector('.note').innerHTML = `<li>전국과 시도는 계약 밀도로, 시군구부터는 개별 계약으로 표시합니다. 마우스 휠이나 두 손가락으로 확대하고, 끌어서 이동합니다.</li><li>${W_ ? '세로축은 월세이며 보증금은 점을 선택하면 표시됩니다.' : '세로축은 전세 보증금입니다.'} 자료 기간은 2011년 1월~2026년 6월로 매매 자료와 다릅니다.</li><li>갱신으로 신고된 계약${W_ ? '과 보증금이 월세의 26.7배를 넘는 계약' : ''}은 회색 점으로 표시하고 월별 중위 ${PN} 산정에서 제외했습니다. 2021년 6월 이전 계약은 신규와 갱신이 구분되지 않습니다.</li><li>2018년 이전의 계약일은 10일 단위입니다. 지역은 현재의 시군구를 기준으로 합니다.</li><li>시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 전월세 실거래가 자료를 활용하여 작성.</li>`;
+regions().then(r => {
+  R = r; $('sub').textContent = `${RENT ? 2011 : 2006}년 1월~${Math.floor(R.last / 100)}년 ${R.last % 100}월 ${TN} ${num(R.total)}건`;
   R.sidos.forEach((s, i) => $('sido').add(new Option(s, i)));
+  if (RENT) R.sgg.forEach((x, i) => { if (!x[2]) x[0] = -1; });
   const h = new URLSearchParams(location.hash.slice(1)), a = R.sidos.indexOf(h.get('s')), g = R.sgg.findIndex(x => x[0] === a && x[1] === h.get('g'));
   if (h.get('e')) document.body.classList.add('embed');
   if (a >= 0) { F.sido = String(a); $('sido').value = F.sido; fillSgg(); if (g >= 0) { F.sgg = String(g); $('sgg').value = F.sgg; want = h.get('d') || ''; } }

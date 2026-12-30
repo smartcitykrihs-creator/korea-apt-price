@@ -93,6 +93,7 @@
   #pop .ph b { flex: 1; } #pop .ph button { min-width: 0; width: 34px; height: 34px; padding: 0; }
   #pop .pb { position: relative; padding: 10px 14px 4px; } #pop canvas { width: 100%; height: 380px; display: block; }
   #pop .pf { margin: 0; padding: 4px 14px 12px; font-size: 12px; line-height: 1.5; color: var(--mute); }
+  #ty { display:inline-flex; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin:0 0 12px; } #ty button { min-width:0; border:0; border-radius:0; padding:7px 16px; font-size:14px; background:var(--card); color:var(--ink); cursor:pointer; } #ty button[aria-pressed=true] { background:#2a5db0; color:#fff; font-weight:700; }
 </style>
 </head>
 <body>
@@ -100,6 +101,7 @@
   <p class="sub"><a href="./" style="color:var(--accent)">← 목록</a></p>
   <h1><span id="rn">전국</span> 읍면동별 아파트 가격 군집 변화(공간자기상관) · 2018.1 ~ 2026.10 <small style="color:var(--warn);white-space:nowrap">시안</small></h1>
   <p class="sub">같은 단지·같은 면적의 거래로 산출한 읍면동별 월 지수 기준 · 국토교통부 매매 실거래가(2026.12.29. 계약분까지 수집) · <b>2026.10은 신고 지연으로 잠정</b></p>
+  <div id="ty" role="group" aria-label="거래 유형"><button type="button" data-t="m">매매</button><button type="button" data-t="j">전세</button><button type="button" data-t="w">월세</button></div>
   <div class="regsel"><label for="region">지역 선택</label><select id="region"><option value="all">전국</option><option value="metro">수도권(서울·인천·경기)</option><option value="seoul">서울</option><optgroup label="광역시"><option value="busan">부산</option><option value="daegu">대구</option><option value="incheon">인천</option><option value="gwangju">광주</option><option value="daejeon">대전</option><option value="ulsan">울산</option></optgroup></select><span id="regnote"></span></div>
   <div class="grid">
     <div>
@@ -159,7 +161,16 @@
 <div class="pb"><canvas id="cv"></canvas></div><p class="pf" id="popf"></p></dialog>
 <script src="vendor/maplibre-gl.js"></script>
 <script>
-const $ = id => document.getElementById(id), NWC = 'nwc/';
+const $ = id => document.getElementById(id);
+const HQ = () => new URLSearchParams(location.hash.slice(1)), T_ = { j: 'j', w: 'w' }[HQ().get('t')] || 'm', RENT = T_ !== 'm', W_ = T_ === 'w', PN = { m: '가격', j: '보증금', w: '월세' }[T_], TN = { m: '매매', j: '전세', w: '월세' }[T_], EN = { m: '', j: '-jeonse', w: '-wolse' }[T_];
+document.querySelectorAll('#ty button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.t === T_); b.onclick = () => { if (b.dataset.t === T_) return; const h = typeof KEEP === 'function' ? KEEP() : HQ(); if (b.dataset.t === 'm') h.delete('t'); else h.set('t', b.dataset.t); history.replaceState(null, '', h.toString() ? '#' + h : location.pathname); location.reload(); }; });
+/* 전세·월세를 선택하면 화면의 문구를 자료에 맞게 바꾼다 */
+if (RENT) {
+  const rp = [[/\(2018년 상승기\)|\(2020~2021년 상승기\)|\(하락기\)|\(최근 상승기\)/g, ''], [/매매 실거래가\(2026\.12\.29\. 계약분까지 수집\)/g, '전월세 실거래가(2026.6.30. 계약분까지)'], [/매매 실거래가/g, '전월세 실거래가'], [/2026\.10은 신고 지연으로 잠정/g, '갱신으로 신고된 계약 제외' + (W_ ? ', 보증금이 월세의 26.7배 이하인 계약만 사용' : '')], [/2018\.1 ~ 2026\.10/g, '2018.1 ~ 2026.6'], [/아파트 가격 군집/g, W_ ? '아파트 월세 군집' : '아파트 전세 보증금 군집'], [/동의 가격이/g, W_ ? '동의 월세가' : '동의 전세 보증금이'], [/그 (지역|동)의 실거래가 그래프/g, '그 $1의 ' + (W_ ? '월세' : '전세 보증금') + ' 그래프'], [/(?<!실)거래가/g, '계약이'], [/(?<!실)거래로/g, '계약으로'], [/(?<!실)거래는/g, '계약은'], [/(?<!실)거래를/g, '계약을'], [/(?<!실)거래/g, '계약']];
+  const w = document.createTreeWalker(document.querySelector('.wrap'), NodeFilter.SHOW_TEXT); let n; while (n = w.nextNode()) { if (n.parentElement.closest('#ty,script')) continue; let v = n.nodeValue; for (const [a, b] of rp) v = v.replace(a, b); if (v !== n.nodeValue) n.nodeValue = v; }
+  document.querySelector('#jump option[value="2026-08"]').remove(); document.querySelectorAll('.notes li').forEach(l => { if (l.textContent.startsWith('대책 전후')) l.textContent = '갱신으로 신고된 계약은 제외했습니다. 2021년 6월 이전 계약은 신규와 갱신이 구분되지 않아 모두 사용했습니다.' + (W_ ? ' 월세는 보증금의 크기에 따라 달라지므로 보증금이 월세의 26.7배 이하인 계약만 사용했습니다.' : ''); if (l.textContent.startsWith('마지막 한두 달')) l.remove(); });
+}
+const NWC = { m: 'nwc/', j: 'nwj/', w: 'nww/' }[T_];
 const STOPS = ['#053061','#2166ac','#4393c3','#92c5de','#d1e5f0','#f7f7f7','#fddbc7','#f4a582','#d6604d','#b2182b','#67001f'];
 const DOM = { g: [-3, 3], y: [-15, 15] };
 let D, M, N, map, cur = 0, playing = false, timer = null, metric = 'g', META, CX, ready = false, X, Yf, R, SG, reg = 'all', BB = {};
@@ -182,13 +193,13 @@ const nm = i => { const g = META.gus[D.gi[i]], s = META.sidos[g[2]][0]; return `
 const val = (i, m) => m === 'y' ? D.v[i] && D.v[i].y : reg === 'all' ? D.v[i] && D.v[i].g : R.g[i];
 const inReg = i => reg === 'all' || (i >= 0 && R.sido.includes(META.sidos[META.gus[D.gi[i]][2]][0]));
 function setRegion(k, move) {
-  reg = k in D.reg ? k : 'all'; R = reg === 'all' ? D : D.reg[reg]; const n = reg === 'all' ? '전국' : R.name; $('region').value = reg; $('rn').textContent = n; document.querySelectorAll('.rb').forEach(e => { e.textContent = n; });
+  reg = D.reg[k] ? k : 'all'; R = reg === 'all' ? D : D.reg[reg]; const n = reg === 'all' ? '전국' : R.name; $('region').value = reg; $('rn').textContent = n; document.querySelectorAll('.rb').forEach(e => { e.textContent = n; });
   $('regnote').textContent = `${n} 평균과 비교하여 색을 표시합니다.`; $('cover').textContent = R.cover;
-  $('base').innerHTML = `<b>${n} 평균과 비교한 결과입니다.</b> ` + (reg === 'all' ? '서울은 전국 평균보다 상승률이 높은 시기에 대부분 빨강으로 표시되므로, 서울 안의 차이는 지역을 서울로 선택하여 확인해야 합니다.' : '비교 기준이 다르므로 같은 읍면동도 선택한 지역에 따라 색이 달라집니다.');
-  $('nbr').textContent = reg === 'all' ? '이웃은 분석한 읍면동 중 가까운 8개입니다. 농어촌 지역은 이웃까지의 거리가 멀어(최대 약 66km) 해석에 주의가 필요합니다.' : `이웃은 ${n} 안에서 분석한 읍면동 중 가까운 8개이며(가장 먼 이웃 ${R.far}km), 경계 밖의 읍면동은 반영하지 않습니다.`;
+  $('base').innerHTML = `<b>${n} 평균과 비교한 결과입니다.</b> ` + (reg === 'all' ? '서울은 전국 평균보다 상승률이 높은 시기에 ' + (RENT ? '많은 읍면동이' : '대부분') + ' 빨강으로 표시되므로, 서울 안의 차이는 지역을 서울로 선택하여 확인해야 합니다.' : '비교 기준이 다르므로 같은 읍면동도 선택한 지역에 따라 색이 달라집니다.');
+  $('nbr').textContent = reg === 'all' ? `이웃은 분석한 읍면동 중 가까운 8개입니다. 농어촌 지역은 이웃까지의 거리가 멀어(최대 약 ${Math.round(D.far || 66)}km) 해석에 주의가 필요합니다.` : `이웃은 ${n} 안에서 분석한 읍면동 중 가까운 8개이며(가장 먼 이웃 ${R.far}km), 경계 밖의 읍면동은 반영하지 않습니다.`;
   const ids = reg === 'all' ? [-1] : META.sidos.map((x, i) => R.sido.includes(x[0]) ? i : -1).filter(i => i >= 0);
   map.setFilter('out', reg === 'all' ? ['==', ['get', 'i'], -9] : ['all', ['==', ['get', 'lv'], 's'], ['!', ['in', ['get', 'i'], ['literal', ids]]]]);
-  drawSpark(); render(); names(); history.replaceState(null, '', reg === 'all' ? location.pathname : '#r=' + reg); if (move) fit();
+  drawSpark(); render(); names(); { const h = [RENT && 't=' + T_, reg !== 'all' && 'r=' + reg].filter(Boolean).join('&'); history.replaceState(null, '', h ? '#' + h : location.pathname); } if (move) fit();
 }
 function fit(d = 600) { map.fitBounds(BB[reg], { padding: 14, duration: d }); }
 let names = () => {};
@@ -213,51 +224,51 @@ function start() { if (cur >= N - 1) { cur = 0; render(); } playing = true; $('p
 function hover(e) {
   const f = e.features && e.features[0], t = $('tip'); if (!f) { t.style.display = 'none'; return; }
   const i = f.properties.i, w = map.queryRenderedFeatures(e.point, { layers: ['out'] }).length; if (w) { t.style.display = 'none'; map.getCanvas().style.cursor = ''; return; } const v = D.v[i]; map.getCanvas().style.cursor = i >= 0 ? 'pointer' : '';
-  t.innerHTML = `<b>${i >= 0 ? nm(i) : f.properties.nm}</b> · ${fmtMonth(M[cur])}<br>` + (v ? `Gi* ${sg(val(i, 'g')[cur], 2)} · 전년동월비 ${sg(v.y[cur], 1)}%` : `<span style="color:var(--mute)">분석 제외(${i >= 0 && D.why[i] || '거래 없음'})</span>`);
+  t.innerHTML = `<b>${i >= 0 ? nm(i) : f.properties.nm}</b> · ${fmtMonth(M[cur])}<br>` + (v ? `Gi* ${sg(val(i, 'g')[cur], 2)} · 전년동월비 ${sg(v.y[cur], 1)}%` : `<span style="color:var(--mute)">분석 제외(${i >= 0 && D.why[i] || (RENT ? '계약 없음' : '거래 없음')})</span>`);
   t.style.display = 'block'; t.style.left = Math.min(innerWidth - t.offsetWidth - 8, e.originalEvent.clientX + 14) + 'px'; t.style.top = (e.originalEvent.clientY + 16) + 'px';
 }
 /* 실거래가 그래프 */
 const T0 = Date.UTC(2006, 0, 1), DAY = 864e5; let POP = 0;
 async function openTrades(i) {
-  const k = ++POP, d = $('pop'); $('popt').textContent = nm(i) + ' 아파트 실거래가'; $('popf').textContent = '자료를 불러오는 중입니다.'; $('cv').getContext('2d').clearRect(0, 0, 9999, 9999); $('cv').onpointermove = null; if (!d.open) d.showModal();
+  const k = ++POP, d = $('pop'); $('popt').textContent = nm(i) + (RENT ? ` 아파트 ${W_ ? '월세' : '전세 보증금'}` : ' 아파트 실거래가'); $('popf').textContent = '자료를 불러오는 중입니다.'; $('cv').getContext('2d').clearRect(0, 0, 9999, 9999); $('cv').onpointermove = null; if (!d.open) d.showModal();
   try {
     if (!CX) CX = await js(NWC + 'cx.json.gz');
     const nmx = {}; CX.forEach(x => { if (x[1] === i) nmx[x[2]] = x[0]; });
     const b = await un(`${NWC}${META.gus[D.gi[i]][1]}.bin.gz`); if (k !== POP) return;
     const L = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), n = h.n; let o = 4 + L;
-    const p = new Uint32Array(b, o, n); o += 4 * n; const dd = new Uint16Array(b, o, n); o += 2 * n; const a = new Uint16Array(b, o, n); o += 2 * n; const c = new Uint16Array(b, o, n);
-    const Q = []; for (let j = 0; j < n; j++) if (nmx[c[j]] !== undefined) Q.push([dd[j], p[j] / h.areas[a[j]], p[j], h.areas[a[j]], nmx[c[j]]]);
-    chart(Q); $('popf').textContent = `2006년 1월~2026년 12월 매매 ${Q.length.toLocaleString()}건이며 해제된 거래는 제외했습니다. 전용면적 ㎡당 가격이므로 거래된 단지와 면적에 따라 값이 달라집니다. 2016년 이전의 계약일은 10일 단위입니다.`;
+    const p = new Uint32Array(b, o, n); o += 4 * n; const dd = new Uint16Array(b, o, n); o += 2 * n; const a = new Uint16Array(b, o, n); o += 2 * n; const c = new Uint16Array(b, o, n); o += 3 * n; const no = RENT && new Uint8Array(b, o, n); o += n; o += (4 - o % 4) % 4; const dep = W_ && new Uint32Array(b, o, n);
+    const Q = []; for (let j = 0; j < n; j++) if (nmx[c[j]] !== undefined && !(RENT && no[j])) Q.push([dd[j], p[j] / h.areas[a[j]], p[j], h.areas[a[j]], nmx[c[j]], W_ && dep[j]]);
+    chart(Q); $('popf').textContent = RENT ? `2011년 1월~2026년 6월 ${TN} 계약 가운데 산정에 사용한 ${Q.length.toLocaleString()}건입니다. 갱신으로 신고된 계약${W_ ? '과 보증금이 월세의 26.7배를 넘는 계약' : ''}은 표시하지 않았습니다. 전용면적 ㎡당 ${PN}이므로 계약된 단지와 면적에 따라 값이 달라집니다. 2018년 이전의 계약일은 10일 단위입니다.`.replace('월세이므로', '월세이므로') : `2006년 1월~2026년 12월 매매 ${Q.length.toLocaleString()}건이며 해제된 거래는 제외했습니다. 전용면적 ㎡당 가격이므로 거래된 단지와 면적에 따라 값이 달라집니다. 2016년 이전의 계약일은 10일 단위입니다.`;
   } catch (e) { $('popf').textContent = '자료를 불러오지 못했습니다.'; }
 }
 function chart(Q) {
   const cv = $('cv'), W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1, x = cv.getContext('2d'); cv.width = W * r; cv.height = H * r; x.scale(r, r); x.clearRect(0, 0, W, H); if (!Q.length) return;
-  const L = 54, s = Q.map(q => q[1]).sort((a, b) => a - b), hi = s[Math.floor(s.length * .998)] * 1.08, end = (Date.UTC(2027, 0, 1) - T0) / DAY, PX = d => L + d / end * (W - L - 10), PY = v => H - 22 - Math.min(v, hi) / hi * (H - 46);
-  const st = [50, 100, 200, 250, 500, 1000, 2000].find(k => hi / k <= 6) || 5000; x.font = '12px system-ui, "Malgun Gothic", sans-serif'; x.textAlign = 'right';
-  for (let v = 0; v <= hi; v += st) { x.strokeStyle = css('--line'); x.beginPath(); x.moveTo(L, PY(v)); x.lineTo(W - 8, PY(v)); x.stroke(); x.fillStyle = css('--mute'); x.fillText(v.toLocaleString(), L - 6, PY(v) + 4); }
-  x.textAlign = 'center'; for (let y = 2006; y <= 2026; y += W < 560 ? 5 : 2) x.fillText(y, Math.min(W - 18, PX((Date.UTC(y, 0, 1) - T0) / DAY) + 12), H - 5);
+  const L = 54, s = Q.map(q => q[1]).sort((a, b) => a - b), hi = s[Math.floor(s.length * .998)] * 1.08, end = (Date.UTC(2027, 0, 1) - T0) / DAY, d0 = RENT ? 1826 : 0, PX = d => L + (d - d0) / (end - d0) * (W - L - 10), PY = v => H - 22 - Math.min(v, hi) / hi * (H - 46);
+  const st = [.2, .5, 1, 2, 5, 50, 100, 200, 250, 500, 1000, 2000].find(k => hi / k <= 6) || 5000; x.font = '12px system-ui, "Malgun Gothic", sans-serif'; x.textAlign = 'right';
+  for (let v = 0; v <= hi; v = +(v + st).toFixed(2)) { x.strokeStyle = css('--line'); x.beginPath(); x.moveTo(L, PY(v)); x.lineTo(W - 8, PY(v)); x.stroke(); x.fillStyle = css('--mute'); x.fillText(v.toLocaleString(), L - 6, PY(v) + 4); }
+  x.textAlign = 'center'; for (let y = RENT ? 2011 : 2006; y <= 2026; y += W < 560 ? 5 : RENT ? 1 : 2) x.fillText(y, Math.min(W - 18, PX((Date.UTC(y, 0, 1) - T0) / DAY) + 12), H - 5);
   x.globalAlpha = Q.length > 4000 ? .14 : .35; x.fillStyle = css('--accent'); for (const q of Q) x.fillRect(PX(q[0]) - 1, PY(q[1]) - 1, 2.4, 2.4); x.globalAlpha = 1;
   const G = new Map(); for (const q of Q) { const t = new Date(T0 + q[0] * DAY), k = t.getUTCFullYear() * 4 + (t.getUTCMonth() / 3 | 0); G.has(k) ? G.get(k).push(q[1]) : G.set(k, [q[1]]); }
   x.strokeStyle = css('--event'); x.lineWidth = 2; x.beginPath(); [...G].sort((a, b) => a[0] - b[0]).forEach(([k, v], i) => { v.sort((a, b) => a - b); const px = PX((Date.UTC(k / 4 | 0, k % 4 * 3 + 1, 15) - T0) / DAY), py = PY(v[v.length >> 1]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
-  x.textAlign = 'left'; x.fillStyle = css('--mute'); x.fillText('(만원/㎡)', 4, 14); x.fillStyle = css('--accent'); x.fillText('● 개별 거래', L + 20, 14); x.fillStyle = css('--event'); x.fillText('― 분기별 중위가격', L + 104, 14);
+  x.textAlign = 'left'; x.fillStyle = css('--mute'); x.fillText('(만원/㎡)', 4, 14); x.fillStyle = css('--accent'); x.fillText(RENT ? '● 개별 계약' : '● 개별 거래', L + 20, 14); x.fillStyle = css('--event'); x.fillText(RENT ? '― 분기별 중위 ' + PN : '― 분기별 중위가격', L + 104, 14);
   cv.onpointermove = e => {
     const b = cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top; let m = 200, z; for (const q of Q) { const v = (PX(q[0]) - mx) ** 2 + (PY(q[1]) - my) ** 2; if (v < m) { m = v; z = q; } }
     let t = cv.nextElementSibling; if (!t) { t = document.createElement('div'); t.style.cssText = 'position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.45'; cv.after(t); }
     if (!z) { t.style.display = 'none'; return; } const w = new Date(T0 + z[0] * DAY);
-    t.innerHTML = ''; const u = document.createElement('b'); u.textContent = z[4]; t.append(u, document.createElement('br'), `${z[2].toLocaleString()}만원 · ${z[3]}㎡ · ${w.getUTCFullYear()}.${w.getUTCMonth() + 1}.${z[0] >= 4018 ? w.getUTCDate() + '.' : ''}`);
+    t.innerHTML = ''; const u = document.createElement('b'); u.textContent = z[4]; t.append(u, document.createElement('br'), `${W_ ? '보증금 ' + z[5].toLocaleString() + '만원 / 월세 ' : ''}${z[2].toLocaleString()}만원 · ${z[3]}㎡(${(z[3] / 3.3058).toFixed(1)}평) · ${w.getUTCFullYear()}.${w.getUTCMonth() + 1}.${z[0] >= (RENT ? 4748 : 4018) ? w.getUTCDate() + '.' : ''}`);
     t.style.display = 'block'; t.style.left = Math.min(mx + 26, W - 200) + 'px'; t.style.top = Math.min(my + 20, H - 50) + 'px';
   }; cv.onpointerleave = () => { if (cv.nextElementSibling) cv.nextElementSibling.style.display = 'none'; };
 }
 $('popx').onclick = () => $('pop').close(); $('pop').addEventListener('click', e => { if (e.target === $('pop')) $('pop').close(); });
 (async () => {
-  const [d, m, dg, gg] = await Promise.all([js('data/hotspot.json.gz'), js(NWC + 'meta.json.gz'), js(NWC + 'dong.json.gz'), js(NWC + 'geo.json.gz')]);
+  const [d, m, dg, gg] = await Promise.all([js(`data/hotspot${EN}.json.gz`), js(NWC + 'meta.json.gz'), js(NWC + 'dong.json.gz'), js(NWC + 'geo.json.gz')]);
   D = d; META = m; M = D.months; N = M.length; D.name = dg.dongs.map(x => x[0]); D.gi = dg.dongs.map(x => x[1]);
   $('slider').max = N - 1; const w = document.querySelector('.slidewrap'), ei = M.indexOf(D.event);
   M.forEach((q, i) => { if ((q.endsWith('-01') && (innerWidth > 700 || +q.slice(0, 4) % 2 === 0) && N - 1 - i >= 12) || i === N - 1) { const s = document.createElement('span'); s.className = 'tick'; s.style.left = i / (N - 1) * 100 + '%'; s.textContent = fmtMonth(q); w.appendChild(s); } });
-  { const a = document.createElement('div'); a.className = 'evmark'; a.style.left = ei / (N - 1) * 100 + '%'; w.appendChild(a); const b = document.createElement('span'); b.className = 'evlab'; b.style.left = ei / (N - 1) * 100 + '%'; b.style.transform = 'translateX(-88%)'; b.textContent = '8·13 대책(8월)'; w.appendChild(b); }
+  if (ei >= 0) { const a = document.createElement('div'); a.className = 'evmark'; a.style.left = ei / (N - 1) * 100 + '%'; w.appendChild(a); const b = document.createElement('span'); b.className = 'evlab'; b.style.left = ei / (N - 1) * 100 + '%'; b.style.transform = 'translateX(-88%)'; b.textContent = '8·13 대책(8월)'; w.appendChild(b); }
   R = D; BB.all = [[124.6, 33.0], [131.0, 38.7]];
   { const at = new Map(dg.geo.features.filter(f => f.properties.i >= 0).map(f => [f.properties.i, f]));        // 분석한 읍면동을 모두 포함하는 범위
-    for (const k in D.reg) { const b = [[180, 90], [-180, -90]], go = c => typeof c[0] === 'number' ? (b[0][0] = Math.min(b[0][0], c[0]), b[0][1] = Math.min(b[0][1], c[1]), b[1][0] = Math.max(b[1][0], c[0]), b[1][1] = Math.max(b[1][1], c[1])) : c.forEach(go); for (const i in D.reg[k].g) { const f = at.get(+i); if (f) go(f.geometry.coordinates); } BB[k] = b; } }
+    for (const k in D.reg) { if (!D.reg[k]) { const o = $('region').querySelector(`[value=${k}]`); o.disabled = true; o.textContent += ' (분석한 읍면동 부족)'; continue; } const b = [[180, 90], [-180, -90]], go = c => typeof c[0] === 'number' ? (b[0][0] = Math.min(b[0][0], c[0]), b[0][1] = Math.min(b[0][1], c[1]), b[1][0] = Math.max(b[1][0], c[0]), b[1][1] = Math.max(b[1][1], c[1])) : c.forEach(go); for (const i in D.reg[k].g) { const f = at.get(+i); if (f) go(f.geometry.coordinates); } BB[k] = b; } }
   dg.geo.features.forEach(f => { f.id = f.properties.i; });
   const line = css('--ink'), card = css('--card'), wide = innerWidth > 860;
   map = new maplibregl.Map({ container: 'map', style: { version: 8, sources: { d: { type: 'geojson', data: dg.geo, promoteId: 'i', tolerance: .5 }, g: { type: 'geojson', data: gg } }, layers: [
@@ -282,7 +293,7 @@ $('popx').onclick = () => $('pop').close(); $('pop').addEventListener('click', e
   $('jump').addEventListener('change', e => { const i = M.indexOf(e.target.value); if (i >= 0) { if (playing) stop(); cur = i; render(); } });
   document.querySelectorAll('input[name=metric]').forEach(r => r.addEventListener('change', () => { metric = r.value; setLegend(); render(); document.querySelectorAll('#seg label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); }));
   document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || $('pop').open || e.target.closest('#map')) return; if (e.code === 'Space') { e.preventDefault(); playing ? stop() : start(); } if (e.code === 'ArrowRight' && cur < N - 1) { if (playing) stop(); cur++; render(); } if (e.code === 'ArrowLeft' && cur > 0) { if (playing) stop(); cur--; render(); } });
-  const want = () => new URLSearchParams(location.hash.slice(1)).get('r') || 'all'; addEventListener('hashchange', () => setRegion(want(), true));
+  const want = () => new URLSearchParams(location.hash.slice(1)).get('r') || 'all'; addEventListener('hashchange', () => ((HQ().get('t') || 'm') !== T_ ? location.reload() : setRegion(want(), true)));
   setLegend(); map.on('load', () => { setRegion(want(), false); if (reg !== 'all') fit(0); map.once('idle', () => { ready = true; }); });
 })().catch(e => { $('cover').textContent = '자료를 불러오지 못했습니다: ' + e.message; });
 </script>

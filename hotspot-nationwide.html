@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>전국 읍면동별 아파트 가격 군집 변화(시안)</title>
+<title>읍면동별 아파트 가격 군집 변화(시안)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
@@ -84,6 +84,9 @@
   .maplibregl-ctrl button { min-width: 0; padding: 0; border-radius: 0; }
   #reg button { min-width: 0; padding: 6px 12px; font-size: 13px; }
   @media (max-width: 860px) { #map { height: 60vh; min-height: 360px; } #monthbig { font-size: 30px; } #badge { top: 54px; } }
+  .regsel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
+  .regsel label { font-weight: 700; } .regsel select { min-width: 210px; font-size: 15px; } #regnote { color: var(--mute); font-size: 13px; }
+  #sig { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; color: var(--warn); }
   #pop { width: min(980px, 94vw); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
   #pop::backdrop { background: rgba(0,0,0,.5); }
   #pop .ph { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; }
@@ -95,14 +98,15 @@
 <body>
 <div class="wrap">
   <p class="sub"><a href="./" style="color:var(--accent)">← 목록</a></p>
-  <h1>전국 읍면동별 아파트 가격 군집 변화(공간자기상관) · 2018.1 ~ 2026.10 <small style="color:var(--warn);white-space:nowrap">시안</small></h1>
+  <h1><span id="rn">전국</span> 읍면동별 아파트 가격 군집 변화(공간자기상관) · 2018.1 ~ 2026.10 <small style="color:var(--warn);white-space:nowrap">시안</small></h1>
   <p class="sub">같은 단지·같은 면적의 거래로 산출한 읍면동별 월 지수 기준 · 국토교통부 매매 실거래가(2026.12.29. 계약분까지 수집) · <b>2026.10은 신고 지연으로 잠정</b></p>
+  <div class="regsel"><label for="region">지역 선택</label><select id="region"><option value="all">전국</option><option value="metro">수도권(서울·인천·경기)</option><option value="seoul">서울</option><optgroup label="광역시"><option value="busan">부산</option><option value="daegu">대구</option><option value="incheon">인천</option><option value="gwangju">광주</option><option value="daejeon">대전</option><option value="ulsan">울산</option></optgroup></select><span id="regnote"></span></div>
   <div class="grid">
     <div>
       <div class="card" id="mapwrap">
         <div id="monthbig" aria-live="polite"></div><div id="badge"></div>
-        <div id="map" role="img" aria-label="전국 읍면동별 가격 상승 군집 지도"></div>
-        <div id="reg"><button type="button" data-b="124.6,33.0,131.0,38.7">전국</button><button type="button" data-b="126.75,37.41,127.2,37.71">서울</button></div>
+        <div id="map" role="img" aria-label="읍면동별 가격 상승 군집 지도"></div>
+        <div id="reg"><button type="button" id="fit">지역 전체 보기</button></div>
       </div>
       <div class="controls">
         <button id="play" type="button">▶ 재생</button>
@@ -123,7 +127,7 @@
       <h2>지표 선택</h2>
       <div class="seg" id="seg">
         <label class="on"><input type="radio" name="metric" value="g" checked>
-          <span><b>Gi* 핫스팟</b><br>이웃 읍면동까지 함께 전국 평균보다 많이 오르면 빨강, 함께 덜 오르면 파랑</span></label>
+          <span><b>Gi* 핫스팟</b><br>이웃 읍면동까지 함께 <span class="rb">전국</span> 평균보다 많이 오르면 빨강, 함께 덜 오르면 파랑</span></label>
         <label><input type="radio" name="metric" value="y">
           <span><b>전년동월비 상승률(%)</b><br>그 읍면동의 가격이 1년 전보다 오른 정도</span></label>
       </div>
@@ -132,18 +136,19 @@
         <div class="lab"><span id="l0"></span><span id="l1"></span><span id="l2"></span></div>
         <div class="na"><i></i> 회색: 거래가 적거나 없어 분석에서 제외한 읍면동</div>
       </div>
-      <div class="stat"><span>전국 읍면동 평균 전년동월비</span><b id="syoy">–</b></div>
+      <div class="stat"><span><span class="rb">전국</span> 읍면동 평균 전년동월비</span><b id="syoy">–</b></div>
       <div class="stat"><span>군집도 Moran's I</span><b id="mor">–</b></div>
+      <p id="sig"></p>
       <svg id="spark" viewBox="0 0 280 64" preserveAspectRatio="none" aria-label="월별 군집도 추이"></svg>
       <ul class="notes">
         <li><b>지도에서 읍면동을 클릭하면 그 지역의 실거래가 그래프가 열립니다.</b></li>
-        <li><b>전국 평균과 비교한 결과입니다.</b> 서울은 전국 평균보다 상승률이 높은 시기에 대부분 빨강으로 표시되므로, 서울 안의 차이는 서울 지도에서 확인해야 합니다.</li>
+        <li id="base"></li>
         <li>지수는 3개월 후행평균이라 실제 변화보다 1~2개월 늦게 반영됩니다.</li>
         <li>마지막 한두 달 값은 자료가 추가되면 바뀔 수 있습니다.</li>
         <li>대책 전후 변화는 같은 시기의 금리·대출규제·기존 추세와 분리할 수 없어, 원인으로 해석할 수 없습니다.</li>
         <li id="cover"></li>
-        <li>이웃은 분석한 읍면동 중 가까운 8개입니다. 농어촌 지역은 이웃까지의 거리가 멀어(최대 약 66km) 해석에 주의가 필요합니다.</li>
-        <li>Moran's I는 전국의 공간자기상관 정도이며, 값이 클수록 상승률이 비슷한 읍면동끼리 이웃한 정도가 강합니다.</li>
+        <li id="nbr"></li>
+        <li>Moran's I는 선택한 지역의 공간자기상관 정도이며, 값이 클수록 상승률이 비슷한 읍면동끼리 이웃한 정도가 강합니다.</li>
         <li>시안이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 매매 실거래가 자료, 국토교통부 공동주택가격공간정보(브이월드, CC BY), 행정구역 경계(브이월드)를 활용하여 작성.</li>
       </ul>
     </aside>
@@ -157,7 +162,7 @@
 const $ = id => document.getElementById(id), NWC = 'nwc/';
 const STOPS = ['#053061','#2166ac','#4393c3','#92c5de','#d1e5f0','#f7f7f7','#fddbc7','#f4a582','#d6604d','#b2182b','#67001f'];
 const DOM = { g: [-3, 3], y: [-15, 15] };
-let D, M, N, map, cur = 0, playing = false, timer = null, metric = 'g', META, CX, ready = false, X, Yf;
+let D, M, N, map, cur = 0, playing = false, timer = null, metric = 'g', META, CX, ready = false, X, Yf, R, SG, reg = 'all', BB = {};
 async function un(f) { const r = await fetch(f); if (!r.ok) throw new Error(f); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 const js = async f => JSON.parse(new TextDecoder().decode(await un(f)));
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -173,17 +178,32 @@ function setLegend() {
 }
 function fmtMonth(m) { const [y, mo] = m.split('-'); return `${y}.${+mo}`; }
 const nm = i => { const g = META.gus[D.gi[i]], s = META.sidos[g[2]][0]; return `${s} ${g[0] === '세종시' ? '' : g[0] + ' '}${D.name[i]}`; };
+/* 선택한 지역: 전국은 전체 결과, 그 밖은 그 지역 안에서 다시 계산한 결과 */
+const val = (i, m) => m === 'y' ? D.v[i] && D.v[i].y : reg === 'all' ? D.v[i] && D.v[i].g : R.g[i];
+const inReg = i => reg === 'all' || (i >= 0 && R.sido.includes(META.sidos[META.gus[D.gi[i]][2]][0]));
+function setRegion(k, move) {
+  reg = k in D.reg ? k : 'all'; R = reg === 'all' ? D : D.reg[reg]; const n = reg === 'all' ? '전국' : R.name; $('region').value = reg; $('rn').textContent = n; document.querySelectorAll('.rb').forEach(e => { e.textContent = n; });
+  $('regnote').textContent = `${n} 평균과 비교하여 색을 표시합니다.`; $('cover').textContent = R.cover;
+  $('base').innerHTML = `<b>${n} 평균과 비교한 결과입니다.</b> ` + (reg === 'all' ? '서울은 전국 평균보다 상승률이 높은 시기에 대부분 빨강으로 표시되므로, 서울 안의 차이는 지역을 서울로 선택하여 확인해야 합니다.' : '비교 기준이 다르므로 같은 읍면동도 선택한 지역에 따라 색이 달라집니다.');
+  $('nbr').textContent = reg === 'all' ? '이웃은 분석한 읍면동 중 가까운 8개입니다. 농어촌 지역은 이웃까지의 거리가 멀어(최대 약 66km) 해석에 주의가 필요합니다.' : `이웃은 ${n} 안에서 분석한 읍면동 중 가까운 8개이며(가장 먼 이웃 ${R.far}km), 경계 밖의 읍면동은 반영하지 않습니다.`;
+  const ids = reg === 'all' ? [-1] : META.sidos.map((x, i) => R.sido.includes(x[0]) ? i : -1).filter(i => i >= 0);
+  map.setFilter('out', reg === 'all' ? ['==', ['get', 'i'], -9] : ['all', ['==', ['get', 'lv'], 's'], ['!', ['in', ['get', 'i'], ['literal', ids]]]]);
+  drawSpark(); render(); names(); history.replaceState(null, '', reg === 'all' ? location.pathname : '#r=' + reg); if (move) fit();
+}
+function fit(d = 600) { map.fitBounds(BB[reg], { padding: 14, duration: d }); }
+let names = () => {};
 function drawSpark() {
-  const W = 280, H = 64, mn = Math.min(...D.moran, 0), mx = Math.max(...D.moran) * 1.08; X = i => 4 + i * (W - 8) / (N - 1); Yf = v => H - 6 - (v - mn) / (mx - mn) * (H - 14);
+  const W = 280, H = 64, mn = Math.min(...R.moran, 0), mx = Math.max(...R.moran) * 1.08; X = i => 4 + i * (W - 8) / (N - 1); Yf = v => H - 6 - (v - mn) / (mx - mn) * (H - 14);
   const ei = M.indexOf(D.event);
   $('spark').innerHTML = `<line x1="4" x2="${W - 4}" y1="${Yf(0)}" y2="${Yf(0)}" stroke="var(--line)"/>` + (ei >= 0 ? `<line x1="${X(ei)}" x2="${X(ei)}" y1="2" y2="${H - 2}" stroke="var(--event)" stroke-dasharray="3 3"/>` : '')
-    + `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${D.moran.map((v, i) => `${X(i).toFixed(1)},${Yf(v).toFixed(1)}`).join(' ')}"/><circle id="sdot" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="1.5"/>`;
+    + `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${R.moran.map((v, i) => `${X(i).toFixed(1)},${Yf(v).toFixed(1)}`).join(' ')}"/><circle id="sdot" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="1.5"/>`;
 }
-function paint() { for (const k in D.v) map.setFeatureState({ source: 'd', id: +k }, { c: color(D.v[k][metric][cur], metric) }); }
+function paint() { for (const k in D.v) { const v = val(k, metric); if (v) map.setFeatureState({ source: 'd', id: +k }, { c: color(v[cur], metric) }); } }
 function render() {
   const m = M[cur]; $('monthbig').textContent = fmtMonth(m); $('slider').value = cur; if (m !== $('jump').value) $('jump').value = [...$('jump').options].some(o => o.value === m) ? m : '';
-  paint(); $('syoy').textContent = sg(D.mean[cur], 1) + '%'; $('mor').textContent = D.moran[cur].toFixed(2);
-  $('sdot').setAttribute('cx', X(cur)); $('sdot').setAttribute('cy', Yf(D.moran[cur]));
+  paint(); $('syoy').textContent = sg(R.mean[cur], 1) + '%'; $('mor').textContent = R.moran[cur].toFixed(2);
+  $('sig').textContent = R.p[cur] >= .05 ? '이 달은 군집이 통계적으로 유의하지 않습니다(p≥0.05). 색의 차이를 군집으로 해석할 수 없습니다.' : '';
+  $('sdot').setAttribute('cx', X(cur)); $('sdot').setAttribute('cy', Yf(R.moran[cur]));
   const b = $('badge'); b.className = ''; b.textContent = '';
   if (m === D.event) { b.className = 'event'; b.textContent = '8·13 대책 발표 월 (8/13)'; } else if (D.partial.includes(m)) { b.className = 'partial'; b.textContent = '잠정 · 신고 지연으로 바뀔 수 있음'; }
 }
@@ -192,8 +212,8 @@ function tick() { if (cur >= N - 1) return stop(); cur++; render(); if (cur >= N
 function start() { if (cur >= N - 1) { cur = 0; render(); } playing = true; $('play').textContent = '❚❚ 일시정지'; clearInterval(timer); timer = setInterval(tick, +$('speed').value); }
 function hover(e) {
   const f = e.features && e.features[0], t = $('tip'); if (!f) { t.style.display = 'none'; return; }
-  const i = f.properties.i, v = D.v[i]; map.getCanvas().style.cursor = i >= 0 ? 'pointer' : '';
-  t.innerHTML = `<b>${i >= 0 ? nm(i) : f.properties.nm}</b> · ${fmtMonth(M[cur])}<br>` + (v ? `Gi* ${sg(v.g[cur], 2)} · 전년동월비 ${sg(v.y[cur], 1)}%` : `<span style="color:var(--mute)">분석 제외(${i >= 0 && D.why[i] || '거래 없음'})</span>`);
+  const i = f.properties.i, w = map.queryRenderedFeatures(e.point, { layers: ['out'] }).length; if (w) { t.style.display = 'none'; map.getCanvas().style.cursor = ''; return; } const v = D.v[i]; map.getCanvas().style.cursor = i >= 0 ? 'pointer' : '';
+  t.innerHTML = `<b>${i >= 0 ? nm(i) : f.properties.nm}</b> · ${fmtMonth(M[cur])}<br>` + (v ? `Gi* ${sg(val(i, 'g')[cur], 2)} · 전년동월비 ${sg(v.y[cur], 1)}%` : `<span style="color:var(--mute)">분석 제외(${i >= 0 && D.why[i] || '거래 없음'})</span>`);
   t.style.display = 'block'; t.style.left = Math.min(innerWidth - t.offsetWidth - 8, e.originalEvent.clientX + 14) + 'px'; t.style.top = (e.originalEvent.clientY + 16) + 'px';
 }
 /* 실거래가 그래프 */
@@ -235,30 +255,35 @@ $('popx').onclick = () => $('pop').close(); $('pop').addEventListener('click', e
   $('slider').max = N - 1; const w = document.querySelector('.slidewrap'), ei = M.indexOf(D.event);
   M.forEach((q, i) => { if ((q.endsWith('-01') && (innerWidth > 700 || +q.slice(0, 4) % 2 === 0) && N - 1 - i >= 12) || i === N - 1) { const s = document.createElement('span'); s.className = 'tick'; s.style.left = i / (N - 1) * 100 + '%'; s.textContent = fmtMonth(q); w.appendChild(s); } });
   { const a = document.createElement('div'); a.className = 'evmark'; a.style.left = ei / (N - 1) * 100 + '%'; w.appendChild(a); const b = document.createElement('span'); b.className = 'evlab'; b.style.left = ei / (N - 1) * 100 + '%'; b.style.transform = 'translateX(-88%)'; b.textContent = '8·13 대책(8월)'; w.appendChild(b); }
-  $('cover').textContent = D.cover;
+  R = D; BB.all = [[124.6, 33.0], [131.0, 38.7]];
+  { const at = new Map(dg.geo.features.filter(f => f.properties.i >= 0).map(f => [f.properties.i, f]));        // 분석한 읍면동을 모두 포함하는 범위
+    for (const k in D.reg) { const b = [[180, 90], [-180, -90]], go = c => typeof c[0] === 'number' ? (b[0][0] = Math.min(b[0][0], c[0]), b[0][1] = Math.min(b[0][1], c[1]), b[1][0] = Math.max(b[1][0], c[0]), b[1][1] = Math.max(b[1][1], c[1])) : c.forEach(go); for (const i in D.reg[k].g) { const f = at.get(+i); if (f) go(f.geometry.coordinates); } BB[k] = b; } }
   dg.geo.features.forEach(f => { f.id = f.properties.i; });
   const line = css('--ink'), card = css('--card'), wide = innerWidth > 860;
   map = new maplibregl.Map({ container: 'map', style: { version: 8, sources: { d: { type: 'geojson', data: dg.geo, promoteId: 'i', tolerance: .5 }, g: { type: 'geojson', data: gg } }, layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': css('--bg') } },
     { id: 'df', type: 'fill', source: 'd', paint: { 'fill-color': ['coalesce', ['feature-state', 'c'], css('--na')], 'fill-antialias': false } },
     { id: 'dl', type: 'line', source: 'd', minzoom: 9, paint: { 'line-color': card, 'line-width': .7 } },
+    { id: 'out', type: 'fill', source: 'g', filter: ['==', ['get', 'i'], -9], paint: { 'fill-color': css('--bg'), 'fill-opacity': 1 } },
     { id: 'gl', type: 'line', source: 'g', filter: ['==', ['get', 'lv'], 'g'], paint: { 'line-color': line, 'line-opacity': .35, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .25, 10, 1.4] } },
     { id: 'sl', type: 'line', source: 'g', filter: ['==', ['get', 'lv'], 's'], paint: { 'line-color': line, 'line-opacity': .7, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .9, 10, 2] } }] },
     bounds: [[124.6, 33.0], [131.0, 38.7]], fitBoundsOptions: { padding: wide ? 10 : 0 }, minZoom: 4.5, maxZoom: 14, dragRotate: false, pitchWithRotate: false, attributionControl: false });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right'); map.touchZoomRotate.disableRotation();
   /* 지역 이름: 시도, 시군구 */
-  const lab = []; gg.features.forEach(f => { const p = f.properties, e = document.createElement('div'); e.textContent = p.lv === 's' ? META.sidos[p.i][0] : META.gus[p.i][0]; e.style.cssText = `pointer-events:none;font-size:${p.lv === 's' ? 13 : 12}px;font-weight:600;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card);white-space:nowrap`; lab.push([p.lv, e, new maplibregl.Marker({ element: e }).setLngLat(p.c), false]); });
-  const names = () => { const z = map.getZoom(), b = map.getBounds(); lab.forEach(l => { const on = (l[0] === 's' ? z < 8.6 : z >= 9.6) && b.contains(l[2].getLngLat()); if (on !== l[3]) { l[3] = on; on ? l[2].addTo(map) : l[2].remove(); } }); };
+  const lab = []; gg.features.forEach(f => { const p = f.properties, e = document.createElement('div'); e.textContent = p.lv === 's' ? META.sidos[p.i][0] : META.gus[p.i][0]; e.style.cssText = `pointer-events:none;font-size:${p.lv === 's' ? 13 : 12}px;font-weight:600;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card);white-space:nowrap`; lab.push([p.lv, e, new maplibregl.Marker({ element: e }).setLngLat(p.c), false, META.sidos[p.lv === 's' ? p.i : META.gus[p.i][2]][0]]); });
+  names = () => { const z = map.getZoom(), b = map.getBounds(); lab.forEach(l => { const on = (l[0] === 's' ? z < 8.6 : z >= 9.6) && b.contains(l[2].getLngLat()) && (reg === 'all' || R.sido.includes(l[4])); if (on !== l[3]) { l[3] = on; on ? l[2].addTo(map) : l[2].remove(); } }); };
   map.on('moveend', names); map.on('mousemove', 'df', hover); map.on('mouseleave', 'df', () => { $('tip').style.display = 'none'; });
-  map.on('click', 'df', e => { const i = e.features[0].properties.i; if (i < 0) return; if (playing) stop(); $('tip').style.display = 'none'; openTrades(i); });
-  $('reg').addEventListener('click', e => { const b = e.target.dataset.b; if (b) { const [a, c, f, g] = b.split(',').map(Number); map.fitBounds([[a, c], [f, g]], { padding: 10, duration: 600 }); } });
+  map.on('click', 'df', e => { const i = e.features[0].properties.i; if (i < 0 || !inReg(i)) return; if (playing) stop(); $('tip').style.display = 'none'; openTrades(i); });
+  $('fit').addEventListener('click', () => fit());
+  $('region').addEventListener('change', e => setRegion(e.target.value, true));
   $('play').addEventListener('click', () => playing ? stop() : start());
   $('slider').addEventListener('input', () => { cur = +$('slider').value; if (playing) stop(); render(); });
   $('speed').addEventListener('change', () => { if (playing) { clearInterval(timer); timer = setInterval(tick, +$('speed').value); } });
   $('jump').addEventListener('change', e => { const i = M.indexOf(e.target.value); if (i >= 0) { if (playing) stop(); cur = i; render(); } });
   document.querySelectorAll('input[name=metric]').forEach(r => r.addEventListener('change', () => { metric = r.value; setLegend(); render(); document.querySelectorAll('#seg label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); }));
   document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || $('pop').open || e.target.closest('#map')) return; if (e.code === 'Space') { e.preventDefault(); playing ? stop() : start(); } if (e.code === 'ArrowRight' && cur < N - 1) { if (playing) stop(); cur++; render(); } if (e.code === 'ArrowLeft' && cur > 0) { if (playing) stop(); cur--; render(); } });
-  drawSpark(); setLegend(); map.on('load', () => { render(); names(); map.once('idle', () => { ready = true; }); });
+  const want = () => new URLSearchParams(location.hash.slice(1)).get('r') || 'all'; addEventListener('hashchange', () => setRegion(want(), true));
+  setLegend(); map.on('load', () => { setRegion(want(), false); if (reg !== 'all') fit(0); map.once('idle', () => { ready = true; }); });
 })().catch(e => { $('cover').textContent = '자료를 불러오지 못했습니다: ' + e.message; });
 </script>
 </body>

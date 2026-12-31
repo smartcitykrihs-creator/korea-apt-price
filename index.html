@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>아파트 실거래가 지도와 조회 화면</title>
+<title>아파트 실거래가 지도와 분석 화면</title>
 <style>
   :root { --bg:#f6f6f3; --card:#fff; --ink:#1c1c1e; --mute:#5f5f66; --line:#dcdcd6; --accent:#2a5db0; }
   @media (prefers-color-scheme: dark) { :root { --bg:#111113; --card:#1b1b1e; --ink:#ececee; --mute:#a0a0a8; --line:#2e2e33; --accent:#8db0ff; } }
@@ -16,19 +16,32 @@
   a.item b { color:var(--accent); font-size:17px; }
   a.item span { display:block; font-size:14px; color:var(--mute); }
   p.note { font-size:13px; color:var(--mute); margin-top:24px; }
+  h2 { font-size:18px; margin:32px 0 2px; }
+  p.lead { font-size:14px; color:var(--mute); margin:0 0 12px; }
+  a.item em { font-style:normal; font-size:12px; border:1px solid var(--line); border-radius:4px; padding:1px 6px; margin-left:6px; color:var(--mute); white-space:nowrap; }
+  a.item dl { display:grid; grid-template-columns:3.2em 1fr; gap:2px 10px; margin:8px 0 0; font-size:14px; }
+  a.item dt { color:var(--mute); } a.item dd { margin:0; }
 </style>
 </head>
 <body>
 <main>
-<h1>아파트 실거래가 지도와 조회 화면</h1>
-<p class="note" style="margin:-8px 0 20px;font-size:14px">한강 조망 화면(매매)을 제외한 모든 화면에서 매매, 전세, 월세를 선택할 수 있습니다. 전세와 월세 자료는 2026년 12월 30일에 수집했으며, 최근 계약은 신고 지연으로 계속 추가됩니다.</p>
-<a class="item" href="nationwide.html"><b>전국 아파트 실거래가 조회</b><span>매매 2006년 1월~2026년 5월, 전세·월세 2011년 1월~2026년 12월 29일. 시도, 시군구, 읍면동, 단지별로 개별 거래를 조회</span></a>
-<a class="item" href="complex-nationwide.html"><b>전국 단지별 실거래가 지도(시안)</b><span>매매 2006년 1월~2026년 12월 29일, 전세·월세 2011년 1월~2026년 12월 29일. 시도, 시군구, 읍면동, 단지별 ㎡당 또는 평당 가격 중앙값, 1년·3년·5년·10년 전 대비 변동률과 거래량을 표시. 산출 방법을 확인 중이므로 변동률은 인용하지 마십시오.</span></a>
-<a class="item" href="complex.html"><b>서울 단지별 실거래가 지도(시안)</b><span>매매 2006년 1월~2026년 12월 29일, 전세·월세 2011년 1월~2026년 12월 29일. 구, 동, 단지별 ㎡당 또는 평당 가격 중앙값, 1년·3년·5년·10년 전 대비 변동률, 같은 면적의 실거래가 추이를 표시. 산출 방법을 확인 중이므로 변동률은 인용하지 마십시오.</span></a>
-<a class="item" href="hotspot-nationwide.html"><b>전국·수도권·광역시·세종 읍면동별 가격 군집 변화(공간자기상관, 시안)</b><span>매매 2018년 1월~2026년 10월, 전세·월세 2018년 1월~2026년 10월. 전국, 수도권, 서울, 6개 광역시, 세종 중에서 지역을 선택하면, 가격 상승률이 이웃 읍면동과 함께 그 지역 평균보다 높거나 낮은 지역을 월별로 표시</span></a>
-<a class="item" href="hotspot.html"><b>서울 동별 가격 군집 변화(공간자기상관)</b><span>매매 2018년 1월~2026년 10월, 전세·월세 2018년 1월~2026년 10월. 가격 상승률이 이웃 동과 함께 서울 평균보다 높거나 낮은 지역을 월별로 표시</span></a>
-<a class="item" href="monthly.html"><b>서울 법정동 월별 가격지수</b><span>매매 2024년 1월~2026년 5월, 전세·월세 2024년 1월~2026년 10월. 2025년 4분기 대비 3.3㎡당 거래가격의 변동률을 월별로 표시</span></a>
-<a class="item" href="river-view.html"><b>한강 조망 3차원 확인(시안)</b><span>아크로리버파크(서초구 반포동), 현대프라임(광진구 구의동). 매매 2023년 1월~2026년 12월. 동과 층을 선택하면 그 위치에서 한강이 보이는 모습과 각도, 실거래가를 표시</span></a>
+<h1>아파트 실거래가 지도와 분석 화면</h1>
+<p class="lead">전세와 월세 자료는 2026년 12월 30일에 수집했으며, 최근 계약은 신고 지연으로 계속 추가됩니다.</p>
+<section>
+<h2>실거래가 조회와 가격 지도</h2>
+<p class="lead">거래 자료를 찾아보거나 지역과 단지의 가격을 비교하는 화면</p>
+<a class="item" href="nationwide.html"><b>전국 아파트 실거래가 조회</b><dl><dt>지역</dt><dd>전국</dd><dt>거래</dt><dd>매매, 전세, 월세</dd><dt>기간</dt><dd>매매 2006년 1월~2026년 5월, 전세·월세 2011년 1월~2026년 12월 29일</dd><dt>내용</dt><dd>시도, 시군구, 읍면동, 단지별 개별 거래</dd></dl></a>
+<a class="item" href="complex-nationwide.html"><b>전국 단지별 실거래가 지도</b><em>시안</em><dl><dt>지역</dt><dd>전국</dd><dt>거래</dt><dd>매매, 전세, 월세</dd><dt>기간</dt><dd>매매 2006년 1월~2026년 12월 29일, 전세·월세 2011년 1월~2026년 12월 29일</dd><dt>내용</dt><dd>㎡당 또는 평당 가격 중앙값, 1년·3년·5년·10년 전 대비 변동률, 거래량. 산출 방법을 확인 중이므로 변동률은 인용하지 마십시오.</dd></dl></a>
+<a class="item" href="complex.html"><b>서울 단지별 실거래가 지도</b><em>시안</em><dl><dt>지역</dt><dd>서울</dd><dt>거래</dt><dd>매매, 전세, 월세</dd><dt>기간</dt><dd>매매 2006년 1월~2026년 12월 29일, 전세·월세 2011년 1월~2026년 12월 29일</dd><dt>내용</dt><dd>㎡당 또는 평당 가격 중앙값, 1년·3년·5년·10년 전 대비 변동률, 같은 면적의 실거래가 추이. 산출 방법을 확인 중이므로 변동률은 인용하지 마십시오.</dd></dl></a>
+<a class="item" href="monthly.html"><b>서울 법정동 월별 가격지수</b><dl><dt>지역</dt><dd>서울</dd><dt>거래</dt><dd>매매, 전세, 월세</dd><dt>기간</dt><dd>매매 2024년 1월~2026년 5월, 전세·월세 2024년 1월~2026년 10월</dd><dt>내용</dt><dd>2025년 4분기 대비 3.3㎡당 거래가격의 월별 변동률</dd></dl></a>
+</section>
+<section>
+<h2>분석 방법별 화면</h2>
+<p class="lead">거래 자료에 분석 방법을 적용한 결과를 보여주는 화면</p>
+<a class="item" href="hotspot-nationwide.html"><b>공간자기상관: 전국·수도권·광역시·세종 읍면동별 가격 군집 변화</b><em>시안</em><dl><dt>지역</dt><dd>전국, 수도권, 서울, 6개 광역시, 세종 중 선택</dd><dt>거래</dt><dd>매매, 전세, 월세</dd><dt>기간</dt><dd>2018년 1월~2026년 10월</dd><dt>내용</dt><dd>가격 상승률이 이웃 읍면동과 함께 선택한 지역의 평균보다 높거나 낮은 지역을 월별로 표시</dd></dl></a>
+<a class="item" href="hotspot.html"><b>공간자기상관: 서울 동별 가격 군집 변화</b><dl><dt>지역</dt><dd>서울</dd><dt>거래</dt><dd>매매, 전세, 월세</dd><dt>기간</dt><dd>2018년 1월~2026년 10월</dd><dt>내용</dt><dd>가격 상승률이 이웃 동과 함께 서울 평균보다 높거나 낮은 지역을 월별로 표시</dd></dl></a>
+<a class="item" href="river-view.html"><b>한강 조망: 동과 층별 3차원 확인</b><em>시안</em><dl><dt>지역</dt><dd>아크로리버파크(서초구 반포동), 현대프라임(광진구 구의동)</dd><dt>거래</dt><dd>매매</dd><dt>기간</dt><dd>2023년 1월~2026년 12월</dd><dt>내용</dt><dd>선택한 동과 층에서 한강이 보이는 모습과 각도, 실거래가</dd></dl></a>
+</section>
 <p class="note">시범 화면이며 수치는 잠정치입니다. 신고 지연과 해제 신고에 따라 값이 달라질 수 있습니다.<br>자료: 국토교통부 아파트 매매 실거래가 자료, 국토교통부 아파트 전월세 실거래가 자료, 국토교통부 공동주택가격공간정보(브이월드, CC BY), 행정구역 경계(브이월드), 국토교통부 GIS건물통합정보(브이월드, CC BY), OpenStreetMap, SRTM 지형 고도를 활용하여 작성</p>
 </main>
 </body>

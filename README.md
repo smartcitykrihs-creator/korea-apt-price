@@ -20,6 +20,6 @@
 
 지도 라이브러리: MapLibre GL JS(BSD-3-Clause), deck.gl(MIT). 3차원 화면: three.js(MIT). 배경 지도: CARTO, OpenStreetMap.
 
-가격 요인 화면(price-factors.html)의 도보거리, 간선도로 보완 구간, 하천과 한강공원 도형은 © OpenStreetMap contributors의 자료(ODbL)를 활용했습니다.
+가격 요인 화면(price-factors.html)의 도보거리, 간선도로 보완 구간, 하천과 한강공원 도형은 © OpenStreetMap contributors의 자료(ODbL)를 활용했습니다. 학원 수는 서울특별시교육청의 「서울시 학원 교습소정보」(서울 열린데이터광장, OA-20528)를 활용했습니다.
 
 한강 조망 화면(river-view.html)의 건물과 한강 도형은 © OpenStreetMap contributors의 자료를 포함하며, 해당 자료는 ODbL(https://www.openstreetmap.org/copyright)에 따라 이용할 수 있습니다.

@@ -30,16 +30,19 @@
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
   #mapwrap { position: relative; }
-  #map { width: 100%; height: auto; display: block; }
+  .map { width: 100%; height: auto; display: block; }
+  .map .lab { fill: var(--ink); font-weight: 700; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--card); stroke-linejoin: round; pointer-events: none; }
+  .monthbig { text-shadow: 0 0 5px var(--card), 0 0 5px var(--card), 0 0 8px var(--card), 0 0 10px var(--card); }
+  .dong.pick { stroke: var(--ink); }
+  .psel { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 12px; font-size: 14px; } .psel select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); } .psel label { display: inline-flex; gap: 6px; align-items: center; }
   .dong { stroke: var(--card); stroke-width: 18; stroke-linejoin: round; transition: fill .35s ease; cursor: pointer; }
-  .dong:hover { stroke: var(--ink); stroke-width: 55; }
   .gu { fill: none; stroke: var(--ink); stroke-opacity: .55; stroke-width: 34; pointer-events: none; }
-  #monthbig { position: absolute; left: 14px; top: 8px; font-size: 38px; font-weight: 700; letter-spacing: -.5px;
+  .monthbig { position: absolute; left: 14px; top: 8px; font-size: 38px; font-weight: 700; letter-spacing: -.5px;
     font-variant-numeric: tabular-nums; pointer-events: none; }
-  #badge { position: absolute; left: 14px; top: 62px; font-size: 12px; padding: 3px 8px; border-radius: 999px;
+  .badge { position: absolute; left: 14px; top: 62px; font-size: 12px; padding: 3px 8px; border-radius: 999px;
     border: 1px solid currentColor; display: none; pointer-events: none; background: var(--card); }
-  #badge.event { color: var(--event); display: inline-block; }
-  #badge.partial { color: var(--warn); display: inline-block; }
+  .badge.event { color: var(--event); display: inline-block; }
+  .badge.partial { color: var(--warn); display: inline-block; }
   .controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
   button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
     border-radius: 8px; padding: 8px 14px; cursor: pointer; min-width: 92px; }
@@ -63,7 +66,7 @@
   .seg label.on { border-color: var(--accent); }
   .legend { margin: 10px 0 4px; }
   .bar { height: 12px; border-radius: 6px; border: 1px solid var(--line); }
-  .lab { display: flex; justify-content: space-between; font-size: 11px; color: var(--mute); margin-top: 3px; }
+  .legend .lab { display: flex; justify-content: space-between; font-size: 11px; color: var(--mute); margin-top: 3px; }
   .na { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); margin-top: 6px; }
   .na i { width: 14px; height: 10px; background: var(--na); display: inline-block; border-radius: 2px; }
   #spark { width: 100%; height: 64px; display: block; }
@@ -84,6 +87,38 @@
   #pop iframe { flex: 1; width: 100%; border: 0; }
   #pop .pf { margin: 0; padding: 6px 14px 9px; font-size: 12px; line-height: 1.5; color: #a3b1c6; }
   #ty { display:inline-flex; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin:0 0 12px; } #ty button { min-width:0; border:0; border-radius:0; padding:7px 16px; font-size:14px; background:var(--card); color:var(--ink); cursor:pointer; } #ty button[aria-pressed=true] { background:#2a5db0; color:#fff; font-weight:700; }
+
+  /* 두 지도 배치 */
+  .wrap { max-width: 1760px; padding-top: 10px; } .wrap > .sub { margin-bottom: 8px; } .wrap > .sub:first-child { margin-bottom: 4px; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 12px; } .top > * { margin: 0 !important; }
+  #vw { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  #vw button { min-width: 0; border: 0; border-radius: 0; padding: 7px 14px; font-size: 14px; } #vw button[aria-pressed=true] { background: #2a5db0; color: #fff; font-weight: 700; }
+  #vw button:focus-visible, #ty button:focus-visible { outline-offset: -3px; }
+  .maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .mcard { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; padding: 10px 12px; }
+  .maps[data-v=y] .mcard[data-m=g], .maps[data-v=g] .mcard[data-m=y] { display: none; }
+  .maps[data-v=y], .maps[data-v=g] { grid-template-columns: minmax(0, 1fr); }
+  .mt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+  .mt h2 { font-size: 16px; margin: 0; } .mt .stat { margin: 0; gap: 8px; } .mt .stat b { font-size: 18px; }
+  .mh p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--mute); }
+  .mbox { position: relative; min-width: 0; }
+  .mcard .legend { margin: 0; } .legend .lab { position: relative; display: block; height: 15px; } .legend .lab span { position: absolute; white-space: nowrap; transform: translateX(-50%); } .legend .lab span:first-child { transform: none; } .legend .lab span:last-child { transform: translateX(-100%); }
+  .mcard .na { margin-top: 2px; }
+  .controls { position: sticky; bottom: 0; z-index: 5; gap: 4px 10px; margin: 6px 0 0; padding: 6px 0 8px; background: var(--bg); border-top: 1px solid var(--line); }
+  #info { flex: 1 0 100%; font-size: 13.5px; line-height: 1.45; min-height: 20px; font-variant-numeric: tabular-nums; } #info.hint { color: var(--mute); }
+  .side { margin-top: 12px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 6px 28px; } .side .notes { margin-top: 6px; } .side summary { font-size: 13px; font-weight: 600; color: var(--mute); cursor: pointer; }
+  @media (max-width: 860px) {
+    .maps { grid-template-columns: minmax(0, 1fr); } .mcard { grid-row: auto; grid-template-rows: auto; padding: 8px 10px; }
+    .monthbig { left: 6px; top: 2px; font-size: 24px; } .badge { left: 6px; top: 34px; font-size: 10.5px; padding: 2px 6px; } .side { grid-template-columns: minmax(0, 1fr); }
+    #vw button { padding: 7px 10px; font-size: 13px; } .controls { gap: 4px 6px; } .controls button { padding: 6px 8px; min-width: 84px; } .controls #jump { flex: 1 1 0; min-width: 0; }
+    #info { font-size: 12.5px; } .evlab { left: auto !important; right: 0; transform: none !important; }
+    .slidewrap { order: 9; flex-basis: calc(100% - 16px); margin: 0 8px; }
+  }
+  .map { max-height: max(300px, calc(100vh - 392px)); } .maps[data-v=y] .map, .maps[data-v=g] .map { max-height: max(420px, calc(100vh - 300px)); }
+  .maps.playing[data-v=""] .dong { transition: none; }
+  .hl path { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; } .hl path:first-child { stroke: var(--card); stroke-width: 6px; } .hl path:last-child { stroke: var(--ink); stroke-width: 3px; }
+  @media (max-width: 860px) { .map, .maps[data-v] .map { max-height: none; } }
+  @media (max-width: 860px) { .mbox { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .mbox .monthbig, .mbox .badge { position: static; } .mbox .map { flex: 1 0 100%; min-width: 0; } }
 </style>
 </head>
 <body>
@@ -91,30 +126,39 @@
   <p class="sub"><a href="./" style="color:var(--accent)">← 목록</a></p>
   <h1>서울 동별 아파트 가격 군집 변화(공간자기상관) · 2018.1 ~ 2026.10</h1>
   <p class="sub">같은 단지·같은 면적의 거래로 산출한 동별 월 지수 기준 · 국토교통부 매매 실거래가 · <b>2026.10은 신고 지연으로 잠정</b></p>
-  <div id="ty" role="group" aria-label="거래 유형"><button type="button" data-t="m">매매</button><button type="button" data-t="j">전세</button><button type="button" data-t="w">월세</button></div>
-  <div class="grid">
-    <div>
-      <div class="card" id="mapwrap">
-        <div id="monthbig" aria-live="polite"></div>
-        <div id="badge"></div>
-        <svg id="map" role="img" aria-label="서울 동별 가격 상승 군집 지도"></svg>
-      </div>
-      <div class="controls">
-        <button id="play" type="button">▶ 재생</button>
-        <div class="slidewrap">
+  <div class="top"><div id="ty" role="group" aria-label="거래 유형"><button type="button" data-t="m">매매</button><button type="button" data-t="j">전세</button><button type="button" data-t="w">월세</button></div>
+  <div class="psel"><label>자치구<select id="pg"></select></label><label>동<select id="pd" disabled></select></label></div>
+  <div id="vw" role="group" aria-label="지도 표시"><button type="button" data-v="">두 지표 나란히</button><button type="button" data-v="y">전년동월비 상승률</button><button type="button" data-v="g">Gi* 핫스팟</button></div></div>
+  <div class="maps" id="maps" data-v="">
+      <section class="card mcard" data-m="y" aria-labelledby="hy">
+        <div class="mh"><div class="mt"><h2 id="hy">전년동월비 상승률(%)</h2><div class="stat"><span>서울 동 평균 전년동월비</span><b id="syoy">–</b></div></div>
+          <p>그 동의 가격이 1년 전보다 오른 정도입니다. 오르면 주황, 내리면 보라로 표시합니다.</p></div>
+        <div class="mbox"><div class="monthbig" id="monthbig" aria-live="polite"></div><div class="badge"></div>
+          <svg class="map" id="mapy" role="img" aria-label="서울 동별 전년동월비 상승률 지도"></svg></div>
+        <div class="legend"><div class="bar"></div><div class="lab"></div>
+          <div class="na"><i></i> 회색: 거래가 적거나 없어 분석에서 제외한 동</div></div>
+      </section>
+      <section class="card mcard" data-m="g" aria-labelledby="hg">
+        <div class="mh"><div class="mt"><h2 id="hg">Gi* 핫스팟</h2><div class="stat"><span>군집도 Moran's I</span><b id="mor">–</b></div></div>
+          <p>이웃 동까지 함께 서울 평균보다 많이 오르면 빨강, 함께 덜 오르면 파랑으로 표시합니다.</p></div>
+        <div class="mbox"><div class="monthbig"></div><div class="badge"></div>
+          <svg class="map" id="mapg" role="img" aria-label="서울 동별 가격 상승 군집 지도"></svg></div>
+        <div class="legend"><div class="bar"></div><div class="lab"></div>
+          <div class="na"><i></i> 회색: 거래가 적거나 없어 분석에서 제외한 동</div></div>
+      </section>
+  </div>
+  <div class="controls">
+    <div id="info" class="hint"></div>
+    <button id="play" type="button">▶ 재생</button>
+    <div class="slidewrap">
           <input id="slider" type="range" min="0" value="0" step="1" aria-label="월 선택">
         </div>
-        <label class="sr" for="speed">속도</label>
-        <select id="speed" aria-label="재생 속도">
+    <select id="speed" aria-label="재생 속도">
           <option value="900">느리게</option>
           <option value="450" selected>보통</option>
           <option value="200">빠르게</option>
         </select>
-      </div>
-    </div>
-    <aside class="card side">
-      <h2>시점 선택</h2>
-      <select id="jump" aria-label="시점 선택" style="width:100%;margin-bottom:14px">
+    <select id="jump" aria-label="시점 선택">
         <option value="">직접 선택</option>
         <option value="2018-09">2018년 9월(2018년 상승기)</option>
         <option value="2021-03">2021년 3월(2020~2021년 상승기)</option>
@@ -122,32 +166,22 @@
         <option value="2025-12">2025년 12월(최근 상승기)</option>
         <option value="2026-08">2026년 8월(8·13 대책 발표 월)</option>
       </select>
-      <h2>지표 선택</h2>
-      <div class="seg" id="seg">
-        <label class="on"><input type="radio" name="metric" value="g" checked>
-          <span><b>Gi* 핫스팟</b><br>이웃 동까지 함께 서울 평균보다 많이 오르면 빨강, 함께 덜 오르면 파랑</span></label>
-        <label><input type="radio" name="metric" value="y">
-          <span><b>전년동월비 상승률(%)</b><br>그 동의 가격이 1년 전보다 오른 정도</span></label>
-      </div>
-      <div class="legend">
-        <div class="bar" id="bar"></div>
-        <div class="lab"><span id="l0"></span><span id="l1"></span><span id="l2"></span></div>
-        <div class="na"><i></i> 회색: 거래가 적거나 없어 분석에서 제외한 동</div>
-      </div>
-      <div class="stat"><span>서울 동 평균 전년동월비</span><b id="syoy">–</b></div>
-      <div class="stat"><span>군집도 Moran's I</span><b id="mor">–</b></div>
-      <svg id="spark" viewBox="0 0 280 64" preserveAspectRatio="none" aria-label="월별 군집도 추이"></svg>
+  </div>
+  <aside class="card side">
+    <div><h2>월별 군집도 Moran's I 추이</h2>
+      <svg id="spark" viewBox="0 0 280 64" preserveAspectRatio="none" aria-label="월별 군집도 추이"></svg></div>
+    <details open><summary>설명</summary>
       <ul class="notes">
         <li><b>지도에서 동을 클릭하면 그 동의 실거래가 그래프가 열립니다.</b></li>
         <li>지수는 3개월 후행평균이라 실제 변화보다 1~2개월 늦게 반영됩니다.</li>
         <li>마지막 한두 달 값은 자료가 추가되면 바뀔 수 있습니다.</li>
         <li>대책 전후 변화는 같은 시기의 금리·대출규제·기존 추세와 분리할 수 없어, 원인으로 해석할 수 없습니다.</li>
+        <li>전년동월비 상승률의 색 범위는 모든 시점, 지역, 거래 유형에 같은 ±30%를 적용하며, 범위를 넘는 값은 가장 진한 색으로 표시합니다. 두 지도는 지표가 다르므로 색의 진한 정도를 서로 비교할 수 없습니다.</li>
         <li id="cover"></li>
         <li>Moran's I는 서울 전체의 공간자기상관 정도이며, 값이 클수록 상승률이 비슷한 동끼리 이웃한 정도가 강합니다.</li>
         <li>시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 매매 실거래가 자료, 국토교통부 공동주택가격공간정보(브이월드, CC BY), 행정구역 경계(브이월드)를 활용하여 작성.</li>
-      </ul>
-    </aside>
-  </div>
+      </ul></details>
+  </aside>
 </div>
 <div id="tip"></div>
 <dialog id="pop" aria-labelledby="popt"><div class="pw"><div class="ph"><b id="popt"></b><a id="popa" target="_blank" rel="noopener">크게 보기</a><button type="button" id="popx" aria-label="닫기">✕</button></div>
@@ -188,40 +222,88 @@ if (RENT) {
   for (const d of D.dongs) { const v = h.d[d.n]; d.g = v ? v.g : null; d.y = v ? v.y : null; } for (const k of ['months', 'moran', 'p', 'seoulYoy', 'partial', 'nAnalyzed']) D[k] = h[k];
 }
 const M = D.months, N = M.length;
-const STOPS = ['#053061','#2166ac','#4393c3','#92c5de','#d1e5f0','#f7f7f7','#fddbc7','#f4a582','#d6604d','#b2182b','#67001f'];
-const DOM = { g: [-3, 3], y: [-15, 15] };
-const UNIT = { g: 'z', y: '%' };
-let cur = 0, playing = false, timer = null, metric = 'g';
+const PAL = { g: ['#053061','#2166ac','#4393c3','#92c5de','#d1e5f0','#f7f7f7','#fddbc7','#f4a582','#d6604d','#b2182b','#67001f'],
+  y: ['#2d004b','#542788','#8073ac','#b2abd2','#d8daeb','#f7f7f7','#fee0b6','#fdb863','#e08214','#b35806','#7f3b08'] };
+const DOM = { g: [-3, 3], y: [-30, 30] };
+let cur = 0, playing = false, timer = null;
 
 const $ = id => document.getElementById(id);
-const svg = $('map'), slider = $('slider'), tip = $('tip');
-svg.setAttribute('viewBox', `0 0 ${D.W} ${D.H}`);
+const slider = $('slider'), tip = $('tip');
 const NS = 'http://www.w3.org/2000/svg';
-const gD = document.createElementNS(NS, 'g'), gG = document.createElementNS(NS, 'g');
-svg.appendChild(gD); svg.appendChild(gG);
-const els = D.dongs.map((d, i) => {
-  const p = document.createElementNS(NS, 'path');
-  p.setAttribute('d', d.p); p.setAttribute('class', 'dong'); p.dataset.i = i;
-  gD.appendChild(p); return p;
-});
-D.gus.forEach(d => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'gu'); gG.appendChild(p); });
+/*DUAL*/
+/* 상승률(y)과 핫스팟(g) 지도를 같은 범위로 그린다. svg, els, gL은 표시 중인 첫 지도이다 */
+const KS = ['y', 'g'], MP = {}, mkEl = (n, c, to) => { const e = document.createElementNS(NS, n); if (c) e.setAttribute('class', c); to.appendChild(e); return e; };
+let view = { y: 'y', g: 'g' }[HQ().get('v')] || '', svg, els, gL;
+const shown = () => view ? [view] : KS, setVB = v => KS.forEach(k => MP[k].svg.setAttribute('viewBox', v));
+for (const k of KS) {
+  const m = MP[k] = { svg: $('map' + k), last: [] }; m.gD = mkEl('g', '', m.svg); m.gG = mkEl('g', '', m.svg); m.gH = mkEl('g', 'hl', m.svg); m.gL = mkEl('g', '', m.svg); mkEl('path', '', m.gH); mkEl('path', '', m.gH);
+  m.els = D.dongs.map((d, i) => { const q = mkEl('path', 'dong', m.gD); q.setAttribute('d', d.p); q.dataset.i = i; return q; });
+  D.gus.forEach(d => mkEl('path', 'gu', m.gG).setAttribute('d', d));
+}
+setVB(`0 0 ${D.W} ${D.H}`);
+function setView(v) {
+  view = v; $('maps').dataset.v = v; ({ svg, els, gL } = MP[shown()[0]]);
+  document.querySelectorAll('#vw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+}
+setView(view);
+document.querySelectorAll('#vw button').forEach(b => b.addEventListener('click', () => { setView(b.dataset.v); const h = HQ(); view ? h.set('v', view) : h.delete('v'); history.replaceState(null, '', h.toString() ? '#' + h : location.pathname); render(); labels(); }));
 
-function hex(c) { return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }
-const RGB = STOPS.map(hex);
+/*PLACE*/
+const GUD = {}; D.dongs.forEach((d, i) => { const [g, ...r] = d.n.split(' '); (GUD[g] = GUD[g] || []).push([i, r.join(' ')]); });
+const ko = (a, b) => a.localeCompare(b, 'ko', { numeric: true }), box = a => a.map(i => els[i].getBBox()).reduce((m, b) => [Math.min(m[0], b.x), Math.min(m[1], b.y), Math.max(m[2], b.x + b.width), Math.max(m[3], b.y + b.height)], [1e9, 1e9, -1e9, -1e9]), MID = {};
+/*PLACE2*/
+const TW = document.createElement('canvas').getContext('2d'), textW = (t, px, wt) => { TW.font = `${wt} ${px}px ${getComputedStyle(document.body).fontFamily}`; return TW.measureText(t).width; };
+function blocked() {
+  const B = []; for (const k of shown()) { const m = $('map' + k), a = m.getBoundingClientRect(); for (const e of [...m.parentNode.querySelectorAll('.monthbig,.badge'), ...m.querySelectorAll('.maplibregl-ctrl-group')]) { const r = e.getBoundingClientRect(); if (!r.width) continue; const w = e.className === 'monthbig' ? Math.max(r.width, parseFloat(getComputedStyle(e).fontSize) * 3.9) : r.width; B.push([r.left - a.left - 2, r.top - a.top - 2, r.left - a.left + w + 2, r.bottom - a.top + 2]); } } return B;
+}
+const clash = (b, B) => B.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+function mid(i) {           // 동 안의 위치: 경계와 가장 먼 곳이 첫째, 나머지는 첫째와 가까운 순서
+  if (MID[i]) return MID[i]; const b = els[i].getBBox(), q = svg.createSVGPoint(), d = (x, y) => Math.hypot((x[0] - y[0]) * .6, x[1] - y[1]);
+  for (const n of [14, 40]) {
+    const c = []; for (let a = 0; a <= n; a++) for (let k = 0; k <= n; k++) { q.x = b.x + b.width * a / n; q.y = b.y + b.height * k / n; c.push([q.x, q.y, els[i].isPointInFill(q)]); }
+    const o = c.filter(x => !x[2] || x[0] === b.x || x[1] === b.y || x[0] >= b.x + b.width - 1 || x[1] >= b.y + b.height - 1), I = c.filter(x => x[2]); if (!I.length) continue;
+    for (const x of I) x[3] = Math.min(...o.map(y => d(x, y))); const m = I.reduce((m, x) => x[3] > m[3] ? x : m); return MID[i] = [m, ...I.filter(x => x !== m && x[3] > 0).sort((x, y) => d(x, m) - d(y, m))];
+  }
+  return MID[i] = [];
+}
+const GMID = {};
+function gmid(g) {          // 자치구 이름의 위치: 면적을 고려한 중심, 자치구 밖이면 중심과 가까운 동의 안쪽
+  if (GMID[g]) return GMID[g]; let x = 0, y = 0, a = 0; const c = [], q = svg.createSVGPoint(), ins = p => { q.x = p[0]; q.y = p[1]; return GUD[g].some(([i]) => els[i].isPointInFill(q)); };
+  for (const [i] of GUD[g]) { const b = els[i].getBBox(), s = b.width * b.height; x += (b.x + b.width / 2) * s; y += (b.y + b.height / 2) * s; a += s; for (const u of [.25, .5, .75]) for (const v of [.25, .5, .75]) c.push([b.x + b.width * u, b.y + b.height * v]); }
+  const m = [x / a, y / a]; GMID[g] = [m, ...c.sort((p, q) => Math.hypot(p[0] - m[0], p[1] - m[1]) - Math.hypot(q[0] - m[0], q[1] - m[1]))].filter(ins); GMID[g].a = a; return GMID[g];
+}
+function labels() {
+  const g = $('pg').value, cm = svg.getScreenCTM(), rc = svg.getBoundingClientRect(); if (!cm || !rc.width) return; const w = 1 / cm.a, px = g ? 13 : rc.width < 500 ? 10.5 : 13, L = []; gL.textContent = '';
+  if (g) { const on = $('pd').value; for (const [i, n] of GUD[g]) L.push([mid(i), n, String(i) === on ? 2 : D.dongs[i].g ? 1 : 0, 0]); }
+  else for (const k in GUD) { const c = gmid(k); L.push([c, k, 1, c.a]); }
+  const P = blocked(); L.sort((a, b) => b[2] - a[2] || a[3] - b[3]); for (const [c, n] of L) {
+    const hw = textW(n, px, 700) / 2 + 1.5, hh = px * .68; for (const [x, y] of c) {
+      const u = x * cm.a + cm.e - rc.left, v = y * cm.d + cm.f - rc.top, b = [u - hw, v - hh, u + hw, v + hh]; if (b[0] < 1 || b[1] < 1 || b[2] > rc.width - 1 || b[3] > rc.height - 1 || clash(b, P)) continue;
+      P.push(b); const t = document.createElementNS(NS, 'text'); t.textContent = n; t.setAttribute('class', 'lab'); t.setAttribute('x', x); t.setAttribute('y', y); t.style.fontSize = px * w + 'px'; t.style.strokeWidth = 3.4 * w + 'px'; gL.appendChild(t); break; } }
+  const r = svg.viewBox.baseVal.width / D.W; for (const k of shown()) {
+    const m = MP[k]; if (m.gL !== gL) m.gL.innerHTML = gL.innerHTML;
+    m.els.forEach((p, i) => { p.style.strokeWidth = r < 1 ? 18 * Math.max(r, .2) * 1.6 : ''; p.classList.toggle('pick', !!g && String(i) === $('pd').value); }); m.gG.querySelectorAll('path').forEach(p => p.style.strokeWidth = r < 1 ? 34 * Math.max(r, .2) * 1.6 : '');
+    const e = m.svg.querySelector('.pick'); if (e) { e.style.strokeWidth = 3 * w; m.gD.appendChild(e); }
+  }
+}
+function place() {
+  const g = $('pg').value, d = $('pd').value; if (!g) setVB(`0 0 ${D.W} ${D.H}`);
+  else { let [a, b, c, e] = box(GUD[g].map(x => x[0])); if (d !== '') { const q = box([+d]), s = Math.max((c - a) * .45, (q[2] - q[0]) * 1.5, (q[3] - q[1]) * 1.5 * D.W / D.H) / 2, x = (q[0] + q[2]) / 2, y = (q[1] + q[3]) / 2; [a, c, b, e] = [x - s, x + s, y - s * D.H / D.W, y + s * D.H / D.W]; }
+    let w = (c - a) * 1.08, h = (e - b) * 1.14; const r = D.W / D.H; w / h > r ? h = w / r : w = h * r; setVB(`${(a + c) / 2 - w / 2} ${(b + e) / 2 - h / 2} ${w} ${h}`); }
+  labels();
+}
+$('pg').innerHTML = '<option value="">서울 전체</option>' + Object.keys(GUD).sort(ko).map(g => `<option>${g}</option>`).join(''); $('pd').innerHTML = '<option value="">자치구를 먼저 선택</option>';
+$('pg').addEventListener('change', () => { const g = $('pg').value; $('pd').disabled = !g; $('pd').innerHTML = g ? '<option value="">전체</option>' + GUD[g].slice().sort((a, b) => ko(a[1], b[1])).map(x => `<option value="${x[0]}">${x[1]}${D.dongs[x[0]].g ? '' : '(분석 제외)'}</option>`).join('') : '<option value="">자치구를 먼저 선택</option>'; focus(-1, -1); place(); });
+$('pd').addEventListener('change', () => { focus(-1, $('pd').value === '' ? -1 : +$('pd').value); place(); }); addEventListener('resize', labels); requestAnimationFrame(labels);
+
+const RGB = {}; for (const k in PAL) RGB[k] = PAL[k].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
 function color(v, m) {
-  const [lo, hi] = DOM[m];
-  const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * (STOPS.length - 1);
-  const i = Math.min(STOPS.length - 2, Math.floor(t)), f = t - i;
-  const c = RGB[i].map((x, k) => Math.round(x + (RGB[i + 1][k] - x) * f));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+  const [lo, hi] = DOM[m], t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 10, i = Math.min(9, Math.floor(t)), f = t - i;
+  return `rgb(${RGB[m][i].map((x, k) => Math.round(x + (RGB[m][i + 1][k] - x) * f)).join(',')})`;
 }
 function setLegend() {
-  const [lo, hi] = DOM[metric];
-  $('bar').style.background = `linear-gradient(90deg, ${STOPS.join(',')})`;
-  const f = v => (metric === 'y' ? (v > 0 ? '+' : '') + v + '%' : (v > 0 ? '+' : '') + v);
-  $('l0').textContent = f(lo) + (metric === 'g' ? ' (덜 오른 군집)' : '');
-  $('l1').textContent = '0';
-  $('l2').textContent = f(hi) + (metric === 'g' ? ' (많이 오른 군집)' : '');
+  const TX = { y: [[0, '-30% 이하'], [25, '-15%'], [50, '0'], [75, '+15%'], [100, '+30% 이상']], g: [[0, '-3 이하(덜 오른 군집)'], [50, '0'], [100, '+3 이상(많이 오른 군집)']] };
+  for (const k of KS) { const c = document.querySelector(`.mcard[data-m=${k}]`); c.querySelector('.bar').style.background = `linear-gradient(90deg, ${PAL[k].join(',')})`; c.querySelector('.lab').innerHTML = TX[k].map(([x, t]) => `<span style="left:${x}%">${t}</span>`).join(''); }
 }
 function fmtMonth(m) { const [y, mo] = m.split('-'); return `${y}.${parseInt(mo, 10)}`; }
 
@@ -261,23 +343,35 @@ drawSpark();
 
 function render() {
   const m = M[cur];
-  $('monthbig').textContent = fmtMonth(m);
+  document.querySelectorAll('.monthbig').forEach(e => { e.textContent = fmtMonth(m); });
   slider.value = cur; if (M[cur] !== $('jump').value) $('jump').value = '';
-  els.forEach((p, i) => {
-    const arr = D.dongs[i][metric];
-    const v = arr ? arr[cur] : null;
-    p.style.fill = (v === null || v === undefined) ? 'var(--na)' : color(v, metric);
+  for (const k of shown()) MP[k].els.forEach((p, i) => {
+    const arr = D.dongs[i][k], v = arr ? arr[cur] : null, c = (v === null || v === undefined) ? 'var(--na)' : color(v, k);
+    if (MP[k].last[i] !== c) p.style.fill = MP[k].last[i] = c;
   });
   $('syoy').textContent = (D.seoulYoy[cur] > 0 ? '+' : '') + D.seoulYoy[cur] + '%';
   $('mor').textContent = D.moran[cur].toFixed(2);
   const dot = $('sdot'); dot.setAttribute('cx', drawSpark.x(cur)); dot.setAttribute('cy', drawSpark.y(D.moran[cur]));
-  const b = $('badge');
-  b.className = ''; b.textContent = '';
-  if (m === D.event) { b.className = 'event'; b.textContent = '8·13 대책 발표 월 (8/13)'; }
-  else if (RENT && D.p[cur] >= .05) { b.className = 'partial'; b.textContent = '군집이 통계적으로 유의하지 않음(p≥0.05)'; }
-  else if (D.partial.includes(m)) { b.className = 'partial'; b.textContent = '잠정 · 신고 지연으로 바뀔 수 있음'; }
+  for (const k of KS) {
+    const b = MP[k].svg.parentNode.querySelector('.badge'); b.className = 'badge'; b.textContent = '';
+    if (m === D.event) { b.className = 'badge event'; b.textContent = '8·13 대책 발표 월 (8/13)'; }
+    else if (k === 'g' && RENT && D.p[cur] >= .05) { b.className = 'badge partial'; b.textContent = '군집이 통계적으로 유의하지 않음(p≥0.05)'; }
+    else if (D.partial.includes(m)) { b.className = 'badge partial'; b.textContent = '잠정 · 신고 지연으로 바뀔 수 있음'; }
+  }
+  const s = [...document.querySelectorAll('.badge')].map(e => e.textContent).join(); if (s !== render.s) { render.s = s; labels(); }      // 안내가 나타나거나 없어지면 이름의 위치를 다시 정함
+  focus(hov, pin);
 }
-function stop() { playing = false; clearInterval(timer); $('play').textContent = (cur >= N - 1 ? '↻ 다시 재생' : '▶ 재생'); }
+/* 가리키거나(hov) 누른(pin) 동을 두 지도에 함께 강조하고 두 지표의 값을 표시 */
+let hov = -1, pin = -1;
+function say(i, br) {
+  const d = D.dongs[i], f = (v, n) => (v > 0 ? '+' : '') + (n ? v.toFixed(n) : v);
+  return `<b>${d.n}</b> · ${fmtMonth(M[cur])}${br}` + (d.g ? `전년동월비 상승률 ${f(d.y[cur])}% · Gi* 핫스팟 ${f(d.g[cur], 2)}` : '<span style="color:var(--mute)">분석 제외(' + (RENT ? '계약이' : '거래가') + ' 적거나 없음)</span>');
+}
+function focus(h, q) {
+  hov = h; pin = q; const i = h >= 0 ? h : q; if (focus.i !== i) { focus.i = i; for (const k of KS) for (const e of MP[k].gH.children) e.setAttribute('d', i < 0 ? '' : D.dongs[i].p); }
+  $('info').className = i < 0 ? 'hint' : ''; $('info').innerHTML = i < 0 ? '지도에서 동을 가리키거나 누르면 두 지표의 값을 함께 표시합니다.' : say(i, ' · '); if (h >= 0) tip.innerHTML = say(h, '<br>');
+}
+function stop() { playing = false; $('maps').classList.remove('playing'); clearInterval(timer); $('play').textContent = (cur >= N - 1 ? '↻ 다시 재생' : '▶ 재생'); }
 function tick() {
   if (cur >= N - 1) { stop(); return; }
   cur++; render();
@@ -285,34 +379,29 @@ function tick() {
 }
 function start() {
   if (cur >= N - 1) { cur = 0; render(); }
-  playing = true; $('play').textContent = '❚❚ 일시정지';
+  playing = true; $('maps').classList.add('playing'); $('play').textContent = '❚❚ 일시정지';
   clearInterval(timer); timer = setInterval(tick, +$('speed').value);
 }
 $('play').addEventListener('click', () => (playing ? stop() : start()));
 slider.addEventListener('input', () => { cur = +slider.value; if (playing) stop(); render(); });
 $('speed').addEventListener('change', () => { if (playing) { clearInterval(timer); timer = setInterval(tick, +$('speed').value); } });
-document.querySelectorAll('input[name=metric]').forEach(r => r.addEventListener('change', () => {
-  metric = r.value; setLegend(); render();
-  document.querySelectorAll('#seg label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
-}));
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'SUMMARY' || (e.target.tagName === 'BUTTON' && e.code === 'Space') || (e.target === slider && e.code !== 'Space')) return;
   if (e.code === 'Space') { e.preventDefault(); playing ? stop() : start(); }
   if (e.code === 'ArrowRight' && cur < N - 1) { if (playing) stop(); cur++; render(); }
   if (e.code === 'ArrowLeft' && cur > 0) { if (playing) stop(); cur--; render(); }
 });
-svg.addEventListener('mousemove', e => {
-  const t = e.target.closest('.dong'); if (!t) { tip.style.display = 'none'; return; }
-  const d = D.dongs[+t.dataset.i];
-  let h = `<b>${d.n}</b> · ${fmtMonth(M[cur])}<br>`;
-  if (d.g) h += `Gi* ${d.g[cur] > 0 ? '+' : ''}${d.g[cur].toFixed(2)} · 전년동월비 ${d.y[cur] > 0 ? '+' : ''}${d.y[cur]}%`;
-  else h += '<span style="color:var(--mute)">분석 제외(' + (RENT ? '계약이' : '거래가') + ' 적거나 없음)</span>';
-  tip.innerHTML = h; tip.style.display = 'block';
-  tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 14) + 'px';
-  tip.style.top = (e.clientY + 16) + 'px';
-});
-svg.addEventListener('click', e => { const t = e.target.closest('.dong'); if (!t) return; if (playing) stop(); tip.style.display = 'none'; const [g, ...r] = D.dongs[+t.dataset.i].n.split(' '); openTrades(g, r.join(' ')); });
-svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+for (const k of KS) {
+  const s = MP[k].svg;
+  s.addEventListener('mousemove', e => {
+    const t = e.target.closest('.dong'); if (!t) { tip.style.display = 'none'; if (hov >= 0) focus(-1, pin); return; }
+    if (hov !== +t.dataset.i) focus(+t.dataset.i, pin); tip.style.display = 'block';
+    tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 14) + 'px';
+    tip.style.top = Math.min(window.innerHeight - tip.offsetHeight - 8, e.clientY + 16) + 'px';
+  });
+  s.addEventListener('click', e => { const t = e.target.closest('.dong'); if (!t) return; if (playing) stop(); tip.style.display = 'none'; focus(-1, +t.dataset.i); const [g, ...r] = D.dongs[pin].n.split(' '); openTrades(g, r.join(' ')); });
+  s.addEventListener('mouseleave', () => { tip.style.display = 'none'; focus(-1, pin); });
+}
 $('jump').addEventListener('change', e => { const i = M.indexOf(e.target.value); if (i >= 0) { if (playing) stop(); cur = i; render(); } });
 setLegend(); render();
 })().catch(e => { document.getElementById('cover').textContent = '자료를 불러오지 못했습니다: ' + e.message; });

@@ -66,7 +66,9 @@
     #month-display .sub { font-size: 11px; }
     #legend { top: 10px; right: 10px; width: 160px; padding: 8px 10px; font-size: 11px; line-height: 1.35; }
     #legend .legend-note { font-size: 10px; }
+    #legend { max-height: calc(100vh - 150px); overflow: auto; }
   }
+  #legend summary { margin-top: 8px; cursor: pointer; color: #ccc; }
 
   #pop { width: min(980px, 94vw); height: min(640px, 86vh); padding: 0; border: 1px solid #475569; border-radius: 12px; background: #0f172a; color: #e2e8f0; overflow: hidden; }
   #pop::backdrop { background: rgba(0,0,0,.5); }
@@ -135,7 +137,7 @@ function openTrades(gu, dong) {
   const TILE_STYLE_URL = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
   const DATA_URL = `data/seoul_bjd_monthly${EN}.json`;
 
-  const INIT_VIEW = { longitude: 126.99, latitude: 37.55, zoom: 10, pitch: 45, bearing: 0 };
+  const INIT_VIEW = { longitude: 126.99, latitude: innerWidth > 640 ? 37.55 : 37.59, zoom: 10, pitch: 45, bearing: 0 };
   const COLUMN_RADIUS_M = 300;
   const ELEVATION_OFFSET = 20; // v(음수 포함) + OFFSET, 0 아래로 내려가지 않도록 이후 Math.max(0, ...) 적용
   const PLAY_INTERVAL_MS = 500; // 월당 0.5초
@@ -181,10 +183,11 @@ function openTrades(gu, dong) {
       </div>`;
     }
     html += '<div class="legend-row"><div class="swatch" style="background: rgb(110,110,110); opacity:0.5;"></div><div>데이터 없음 / 보간값(반투명)</div></div>';
+    html += `<details${innerWidth > 640 ? ' open' : ''}><summary>설명</summary>`;
     html += '<div class="legend-note">기둥 높이 = 변동률(%) + 20 오프셋 · 반투명 기둥 = 최근 3개월 창에 ' + (RENT ? '계약이' : '실거래') + ' 없어 직전값 유지(보간)</div>';
     html += '<div class="legend-note" style="color:#ffd166">기둥을 클릭하면 그 동의 ' + (RENT ? (W_ ? '월세' : '전세 보증금') : '실거래가') + ' 그래프가 열립니다.</div>';
     if (RENT) html += `<div class="legend-note">갱신으로 신고된 계약${W_ ? '과 보증금이 월세의 26.7배를 넘는 계약' : ''}은 제외했습니다.</div>`;
-    html += '<div class="legend-note">시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 ' + (RENT ? '전월세' : '매매') + ' 실거래가 자료를 활용하여 작성.<br><a href="./" style="color:#8db0ff">← 목록</a></div>';
+    html += '<div class="legend-note">시범 화면이며 수치는 잠정치입니다. 자료: 국토교통부 아파트 ' + (RENT ? '전월세' : '매매') + ' 실거래가 자료를 활용하여 작성.</div></details><div class="legend-note"><a href="./" style="color:#8db0ff">← 목록</a></div>';
     el.innerHTML = html;
   }
 
@@ -232,6 +235,7 @@ function openTrades(gu, dong) {
     return [
       new deck.ColumnLayer({
         id: "bjd-columns",
+        beforeId: map && map.getLayer("dn") ? "dn" : undefined,
         data,
         diskResolution: 6,
         radius: COLUMN_RADIUS_M,
@@ -292,7 +296,23 @@ function openTrades(gu, dong) {
     };
   }
 
-  function init(data) {
+  /*PLACE*/
+  async function koStyle() {
+    try { const r = await fetch(TILE_STYLE_URL); if (!r.ok) throw 0; const s = await r.json(); for (const l of s.layers) if (l.layout && l.layout["text-field"]) { l.layout["text-field"] = ["coalesce", ["get", "name"], ""]; if (/suburb|hamlet|village|neighbo/.test(l.id)) l.layout.visibility = "none"; } return s; }
+    catch (e) { return TILE_STYLE_URL; }
+  }
+  /*PLACE2*/
+  const GC = {"종로구":[126.9684,37.6119],"중구":[127.0037,37.5598],"용산구":[126.9794,37.5315],"성동구":[127.0425,37.5517],"광진구":[127.0889,37.5477],"동대문구":[127.0545,37.5833],"중랑구":[127.0936,37.5987],"성북구":[127.0181,37.5975],"강북구":[127.0228,37.6277],"도봉구":[127.0343,37.6588],"노원구":[127.0711,37.6722],"은평구":[126.9283,37.6182],"서대문구":[126.9372,37.5756],"마포구":[126.8876,37.568],"양천구":[126.8386,37.517],"강서구":[126.8146,37.5664],"구로구":[126.838,37.491],"금천구":[126.9005,37.4607],"영등포구":[126.9078,37.5223],"동작구":[126.9399,37.5045],"관악구":[126.9445,37.4667],"서초구":[127.0069,37.4867],"강남구":[127.046,37.5113],"송파구":[127.1165,37.5078],"강동구":[127.1401,37.5495]};        // 자치구 이름의 위치(경도, 위도)
+  function addNames() {
+    const by = {}; dataset.bjd.forEach(d => { (by[d.sgg] = by[d.sgg] || []).push(d); });
+    const ft = (t, l, x, y, n) => ({ type: "Feature", properties: { t, l, n }, geometry: { type: "Point", coordinates: [x, y] } }), mean = (a, k) => a.reduce((s, d) => s + d[k], 0) / a.length;
+    map.addSource("lab", { type: "geojson", data: { type: "FeatureCollection", features: [...dataset.bjd.map(d => ft(d.name, "d", d.lon, d.lat, -(d.households || 0))), ...Object.keys(by).map(g => ft(g, "g", ...(GC[g] || [mean(by[g], "lon"), mean(by[g], "lat")]), 0))] } });
+    const font = ["Montserrat Medium", "Open Sans Bold", "Noto Sans Regular"], paint = { "text-color": "#ffffff", "text-halo-color": "#0b0f14", "text-halo-width": 2 };
+    map.addLayer({ id: "dn", type: "symbol", source: "lab", minzoom: 11.3, filter: ["==", ["get", "l"], "d"], layout: { "text-field": ["get", "t"], "text-font": font, "text-size": ["interpolate", ["linear"], ["zoom"], 11.3, 12, 14, 15], "text-anchor": "top", "text-offset": [0, .6], "symbol-sort-key": ["get", "n"] }, paint });
+    map.addLayer({ id: "gn", type: "symbol", source: "lab", maxzoom: 11.3, filter: ["==", ["get", "l"], "g"], layout: { "text-field": ["get", "t"], "text-font": font, "text-size": 13, "text-anchor": "center", "text-padding": 0 }, paint });
+  }
+
+  async function init(data) {
     dataset = data;
     document.getElementById("loading").style.display = "none";
 
@@ -302,7 +322,8 @@ function openTrades(gu, dong) {
 
     map = new maplibregl.Map({
       container: "map",
-      style: TILE_STYLE_URL,
+      style: await koStyle(),
+      localIdeographFontFamily: '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',
       center: [INIT_VIEW.longitude, INIT_VIEW.latitude],
       zoom: INIT_VIEW.zoom,
       pitch: INIT_VIEW.pitch,
@@ -330,6 +351,8 @@ function openTrades(gu, dong) {
         onClick: (info) => { if (info && info.object) { document.getElementById("tooltip").style.display = "none"; openTrades(info.object.sgg, info.object.name); } },
       });
       map.addControl(deckOverlay);
+      try { addNames(); } catch (e) { console.warn("지명을 표시하지 못했습니다.", e); }
+      deckOverlay.setProps({ layers: buildLayers() });
       renderMonthLabel();
 
       // 디버그/검증용 전역 노출 (window.__app)

@@ -38,11 +38,12 @@
   .kp { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .kp div { background:#fff; padding:9px 11px; font-size:12px; color:var(--mute); } .kp b { display:block; font-size:18px; color:var(--ink); font-variant-numeric:tabular-nums; margin:1px 0; }
   .up { color:var(--up)!important; } .dn { color:var(--dn)!important; }
+  #side .cmp { font-size:12px; letter-spacing:-.2px; } .cmp td, .cmp th { padding-left:2px; padding-right:2px; } .cmp td:first-child { word-break:break-all; min-width:58px; }
   table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
   th { font-weight:600; color:var(--mute); font-size:12px; text-align:right; padding:5px 4px; border-bottom:1px solid var(--line); } th:first-child,td:first-child { text-align:left; }
   td { text-align:right; padding:6px 4px; border-bottom:1px solid #eef0f3; } tr.go { cursor:pointer; } tr.go:hover { background:#f2f6fb; } tr.me td { font-weight:700; background:#f2f6fb; }
   td button { border:0; background:none; font:inherit; color:inherit; padding:0; cursor:pointer; text-align:left; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; } .chips button { border:1px solid #b9c1cb; background:#fff; border-radius:16px; padding:4px 10px; font:inherit; font-size:12.5px; cursor:pointer; } .chips button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; } .chips button { border:1px solid #b9c1cb; background:#fff; border-radius:16px; padding:4px 10px; font:inherit; font-size:12.5px; cursor:pointer; } .chips button.zero:not(.on) { color:#6b7480; border-style:dashed; } .chips button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
   canvas.g { width:100%; display:block; touch-action:pan-y; } .cw { position:relative; }
   .tip { display:none; position:absolute; pointer-events:none; background:#fff; border:1px solid #9aa5b1; border-radius:6px; padding:5px 8px; font-size:12px; line-height:1.5; box-shadow:0 2px 8px rgba(0,0,0,.15); white-space:nowrap; z-index:3; }
   .more { width:100%; margin-top:8px; padding:8px; border:1px solid var(--line); background:var(--bg); border-radius:8px; font:inherit; font-size:13px; cursor:pointer; }
@@ -222,7 +223,7 @@ async function pick(s, move = true) {
 }
 function path(s) { return `<div class="path">${chain(s).slice(SCOPE ? 1 : 0, -1).map(x => `<button data-go="${x[0]}:${x[1]}">${esc(nmOf(...x))}</button>`).join(' › ')}</div>`; }
 const NOTE = () => (RENT ? NOTER() : NOTEM()).replace('<ul class="note">', '<ul class="note">' + (PY ? '<li><b>평은 전용면적을 3.3058㎡로 나눈 값입니다.</b> 공급면적을 기준으로 하는 평형보다 작으며, 같은 가격이라도 평당 가격은 공급면적 기준보다 높습니다.</li>' : ''));
-const NOTER = () => `<ul class="note"><li>자료 기간은 2011년 1월 1일~${M.last.replace(/-0?/, '년 ').replace(/-0?/, '월 ')}일(계약일 기준)입니다. <b>최근 계약은 신고 지연으로 계속 추가</b>되며, 해제된 계약은 구분되지 않습니다.</li>${W_ ? '<li>월세는 보증금의 크기에 따라 달라지므로, ㎡당 월세와 변동률은 <b>보증금이 월세의 26.7배 이하인 계약</b>만으로 산정했습니다. 보증금이 큰 계약은 계약 목록과 건수에만 포함했습니다.</li>' : '<li>㎡당 보증금은 전세 보증금을 전용면적으로 나눈 값의 중앙값입니다.</li>'}<li><b>갱신으로 신고된 계약은 ㎡당 ${PN}과 변동률의 산정에서 제외</b>하고 계약 건수에는 포함했습니다. 2021년 6월 이전 계약은 신규와 갱신이 구분되지 않아 모두 사용했습니다.</li>${isLv() ? `<li>산정할 계약이 5건 미만인 지역은 값을 표시하지 않았습니다. 계약된 주택의 면적과 건축년도에 따라 값이 달라지므로, 연도별 추이를 변동률로 해석할 수 없습니다.</li>` : ''}<li>변동률은 같은 단지, 같은 전용면적의 계약만 비교한 값입니다${isLv() ? '' : `(${ymt(M.comps[C][2])}과 ${ymt(M.comps[C][3])}의 중위 ${PN})`}. 산출 방법에 따라 달라지므로 공식 통계로 인용하지 마십시오.</li><li>대책 전후의 차이는 금리, 대출 규제, 기존 추세, 계절의 영향과 구분되지 않으므로 대책의 효과로 해석할 수 없습니다.</li><li>지역은 현재의 시군구를 기준으로 합니다. 원자료에 읍면동이 없는 계약(2019년 이전, 구가 있는 시)은 단지명으로 읍면동을 연결했습니다.</li><li>2018년 이전의 계약일은 10일 단위입니다. 단지명이 같은 다른 단지가 하나로 표시될 수 있습니다.</li><li>시안이며 수치는 잠정치입니다.</li><li>자료: 국토교통부 아파트 전월세 실거래가 자료, 국토교통부 공동주택가격공간정보(브이월드, CC BY), 행정구역 경계(브이월드)를 활용하여 작성.</li></ul>`;
+const NOTER = () => `<ul class="note"><li>자료 기간은 2011년 1월 1일~${M.last.replace(/-0?/, '년 ').replace(/-0?/, '월 ')}일(계약일 기준)입니다. <b>최근 계약은 신고 지연으로 계속 추가</b>되며, 해제된 계약은 구분되지 않습니다.</li>${W_ ? '<li>월세는 보증금의 크기에 따라 달라지므로, ㎡당 월세와 변동률은 <b>보증금이 월세의 26.7배 이하인 계약</b>만으로 산정했습니다. 보증금이 큰 계약은 계약 목록과 건수에만 포함했습니다.</li>' : '<li>㎡당 보증금은 전세 보증금을 전용면적으로 나눈 값의 중앙값입니다.</li>'}<li><b>갱신으로 신고된 계약은 ㎡당 ${PN}${W_ ? '와' : '과'} 변동률의 산정에서 제외</b>하고 계약 건수에는 포함했습니다. 2021년 6월 이전 계약은 신규와 갱신이 구분되지 않아 모두 사용했습니다.</li>${isLv() ? `<li>산정할 계약이 5건 미만인 지역은 값을 표시하지 않았습니다. 계약된 주택의 면적과 건축년도에 따라 값이 달라지므로, 연도별 추이를 변동률로 해석할 수 없습니다.</li>` : ''}<li>변동률은 같은 단지, 같은 전용면적의 계약만 비교한 값입니다${isLv() ? '' : `(${ymt(M.comps[C][2])}과 ${ymt(M.comps[C][3])}의 중위 ${PN})`}. 산출 방법에 따라 달라지므로 공식 통계로 인용하지 마십시오.</li><li>대책 전후의 차이는 금리, 대출 규제, 기존 추세, 계절의 영향과 구분되지 않으므로 대책의 효과로 해석할 수 없습니다.</li><li>지역은 현재의 시군구를 기준으로 합니다. 원자료에 읍면동이 없는 계약(2019년 이전, 구가 있는 시)은 단지명으로 읍면동을 연결했습니다.</li><li>2018년 이전의 계약일은 10일 단위입니다. 단지명이 같은 다른 단지가 하나로 표시될 수 있습니다.</li><li>시안이며 수치는 잠정치입니다.</li><li>자료: 국토교통부 아파트 전월세 실거래가 자료, 국토교통부 공동주택가격공간정보(브이월드, CC BY), 행정구역 경계(브이월드)를 활용하여 작성.</li></ul>`;
 const NOTEM = () => `<ul class="note">${isLv() ? `<li>㎡당 가격은 해당 연도에 계약된 거래의 금액을 전용면적으로 나눈 값의 중앙값입니다. 2026년은 ${M.last.slice(5).replace(/-0?/g, '.').replace(/^0/, '')}. 계약분까지입니다.</li><li>거래 5건 미만인 지역은 소수의 거래에 따라 값이 크게 달라지므로 표시하지 않았습니다. 단지는 거래가 1건 이상이면 표시했습니다.</li><li>거래된 주택의 면적과 건축년도에 따라 값이 달라지므로, 연도별 추이를 가격 변동률로 해석할 수 없습니다.</li>` : ''}${isLv() && sel.t !== 'cx' ? '' : `<li>변동률은 같은 단지, 같은 전용면적의 거래만 비교한 값입니다(${isLv() ? '비교 기간별' : ymt(M.comps[C][2]) + ' 중위가격과 ' + ymt(M.comps[C][3])} 중위가격). 산출 방법에 따라 변동률이 달라지므로 공식 통계로 인용하지 마십시오.</li><li>대책 전후의 차이는 금리, 대출 규제, 기존 추세의 영향과 구분되지 않으므로 대책의 효과로 해석할 수 없습니다.</li>`}<li>최근 거래는 신고 지연으로 계속 추가되며, 해제된 거래는 제외했습니다.</li><li>지역은 현재의 시군구를 기준으로 하며, 과거 거래도 현재의 시군구로 분류했습니다. 광주와 전남은 구분하여 표시했습니다.</li><li>2016년 1~4월 거래 가운데 단지명이 없는 약 18만 건은 포함하지 않았습니다. 2016년 이전의 계약일은 10일 단위입니다.</li><li>시안이며 수치는 잠정치입니다.</li><li>자료: 국토교통부 아파트 매매 실거래가 자료, 국토교통부 공동주택가격공간정보(브이월드, CC BY), 행정구역 경계(브이월드)를 활용하여 작성.</li></ul>`;
 function rank(list, v) { const a = list.filter(x => x != null).sort((p, q) => q - p); return v == null ? '' : `${num(a.length)}개 중 ${num(a.indexOf(v) + 1)}위`; }
 function kids(s) {
@@ -323,6 +324,7 @@ function yearly() {
 }
 function show(t, x, y, W, h) { t.innerHTML = tx(h); t.style.display = 'block'; t.style.left = Math.max(0, Math.min(W - t.offsetWidth, x + 12)) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight - 8) + 'px'; }
 
+const from = end => yrs > 50 ? 0 : end - Math.round(yrs * 365.25);
 async function complex() {
   const me = sel, x = M.cx[sel.i], d = x[1], g = guOf(d), H = $('side'), sd = sidoOf(g);
   if (!cache[g]) H.innerHTML = '거래 자료를 불러오는 중입니다.';
@@ -330,23 +332,25 @@ async function complex() {
   if (sel !== me) return;
   const idx = []; for (let i = 0; i < T.n; i++) if (T.c[i] === x[2]) idx.push(i);
   const A = i => Math.floor(T.areas[T.a[i]] + .5), end = Math.round((Date.parse(M.last) - T0) / DAY), by = new Map();
-  for (const i of idx) { const a = A(i), o = by.get(a) || { a, n: 0, r: 0 }; o.n++; if (T.d[i] > end - 1096) o.r++; by.set(a, o); }
+  for (const i of idx) { const a = A(i), o = by.get(a) || { a, n: 0, r: 0, m: 0 }; o.n++; if (T.d[i] >= from(end)) o.m++; if (T.d[i] > end - 1096) o.r++; by.set(a, o); }
   const AS = [...by.values()].sort((p, q) => p.a - q.a);
   if (area == null) area = [...AS].sort((p, q) => q.r - p.r || q.n - p.n)[0].a;
+  const PT = yrs > 50 ? `${M.yrs[0]}년 이후` : `최근 ${yrs}년`, me1 = by.get(area), ov = (() => { const k = new Set(); let m = 0; for (const i of idx) if (A(i) === area && T.d[i] >= from(end)) { m++; k.add(T.d[i] + '|' + T.p[i]); } return m - k.size; })();
   const S = idx.filter(i => A(i) === area), last = S[S.length - 1], V = RENT ? S.filter(i => !T.x[i]) : S, lv = V[V.length - 1]; let hi = V[0]; for (const i of V) if (T.p[i] >= T.p[hi]) hi = i;
   const dr = V.length ? (T.p[lv] / T.p[hi] - 1) * 100 : null, pt = i => priceT(T.p[i], W_ ? T.q[i] : 0), tag = i => RENT && T.x[i] ? ` <span class="ex">${T.x[i] & 1 ? '갱신' : ''}${T.x[i] & 2 ? (T.x[i] & 1 ? '·' : '') + '산정 제외' : ''}</span>` : '', cmp = [['이 단지', stt('cx', sel.i)], [M.dongs[d][0], stt('dong', d)], [M.gus[g][0], stt('gu', g)], [M.sidos[sd][0], stt('sido', sd)], ['전국', stt('all')]];
   const fl = i => T.f[i] === -128 ? '' : T.f[i] + '층', R = [...S].reverse();
   H.innerHTML = tx(`${path(sel)}<h2>${esc(x[0])}</h2><p class="sub">${[x[10], x[6] ? x[6] + '년 건축' : '', x[5] ? num(x[5]) + '세대' : '', `${M.yrs[0]}년 이후 ${TN} 거래 ${num(x[7])}건`].filter(Boolean).join(' · ')}${x[3] == null ? '<br>좌표가 확인되지 않아 지도에는 표시되지 않습니다.' : ''}</p>
-  <p class="sub" style="margin:0 0 6px">전용면적(괄호 안은 ${M.yrs[0]}년 이후 거래 건수)</p><div class="chips" role="group" aria-label="전용면적">${AS.map(a => `<button data-a="${a.a}" class="${a.a === area ? 'on' : ''}">${arT(a.a)} (${num(a.n)}건)</button>`).join('')}</div>
+  <p class="sub" style="margin:0 0 6px">전용면적(괄호 안은 ${PT} 거래 건수)</p><div class="chips" role="group" aria-label="전용면적">${AS.map(a => `<button data-a="${a.a}" class="${a.a === area ? 'on' : ''}${a.m ? '' : ' zero'}">${arT(a.a)} (${num(a.m)}건)</button>`).join('')}</div>
   <div class="kp"><div>최근 거래<b${W_ ? ' style="font-size:17px"' : ''}>${pt(last)}</b>${dateT(T.d[last])} ${fl(last)}${tag(last)}</div><div>최고가 대비<b>${dr == null ? '–' : lv === hi || !dr ? '최고가' : pct(dr)}</b>${dr == null ? '산정할 계약 없음' : `${RENT ? pt(lv) + ' ← ' : ''}${pt(hi)} · ${dateT(T.d[hi])}`}</div></div>
   <h3>전용면적 ${arT(area)} 실거래가</h3><div class="seg" id="yr" style="width:max-content;margin-bottom:6px">${[[1, '1년'], [3, '3년'], [5, '5년'], [10, '10년'], [99, '전체']].map(v => `<button data-y="${v[0]}" class="${v[0] === yrs ? 'on' : ''}">${v[1]}</button>`).join('')}</div>
+  <p class="sub" id="pn" style="margin:0 0 6px">선택한 기간(${PT})의 거래 <b>${num(me1.m)}건</b>${yrs > 50 ? '' : ` · ${M.yrs[0]}년 이후 전체 ${num(me1.n)}건`}${ov ? `<br>계약일과 ${W_ ? '월세' : '가격'}${W_ ? '가' : '이'} 같은 ${num(ov)}건은 점이 겹쳐 표시됩니다.` : ''}</p>
   <div class="cw"><canvas class="g" id="ch" aria-label="실거래가 추이 그래프"></canvas><div class="tip"></div></div>
   <h3>지역과의 비교</h3><table class="cmp"><thead><tr><th></th>${M.comps.map(c => `<th>${c[0] === 'lv' ? '㎡당 가격(만원)' : c[0] === 'p' ? '대책 전후' : c[1].replace(' 대비', '')}</th>`).join('')}</tr></thead><tbody>${cmp.map((r, i) => `<tr class="${i ? '' : 'me'}"><td>${esc(r[0])}</td>${r[1].map((s, k) => `<td>${k ? pct(s[0]) : won(s[0]).replace('만원', '')}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="sub" style="margin-top:6px">㎡당 가격은 ${ymt(M.comps[0][3])} 거래의 중앙값입니다. 이 단지의 변동률은 모든 면적을 같은 면적끼리 비교하여 평균한 것입니다.</p>
-  <h3>거래 목록</h3><table><thead><tr><th>계약일</th><th>층</th><th>전용면적</th><th>${W_ ? '보증금/월세' : '가격'}</th></tr></thead><tbody>${R.slice(0, shown).map(i => `<tr><td>${dateT(T.d[i])}</td><td>${fl(i)}</td><td>${arT(T.areas[T.a[i]])}</td><td><b>${pt(i)}</b>${i === hi ? ' <span class="up">최고</span>' : ''}${tag(i)}</td></tr>`).join('')}</tbody></table>${R.length > shown ? `<button class="more" id="more">거래 더 보기 (${num(R.length - shown)}건)</button>` : ''}${NOTE()}`);
+  <h3>거래 목록(${M.yrs[0]}년 이후 모든 면적)</h3><table><thead><tr><th>계약일</th><th>층</th><th>전용면적</th><th>${W_ ? '보증금/월세' : '가격'}</th></tr></thead><tbody>${R.slice(0, shown).map(i => `<tr><td>${dateT(T.d[i])}</td><td>${fl(i)}</td><td>${arT(T.areas[T.a[i]])}</td><td><b>${pt(i)}</b>${i === hi ? ' <span class="up">최고</span>' : ''}${tag(i)}</td></tr>`).join('')}</tbody></table>${R.length > shown ? `<button class="more" id="more">거래 더 보기 (${num(R.length - shown)}건)</button>` : ''}${NOTE()}`);
   chart(T, S, end, fl);
 }
 function chart(T, S, end, fl) {
-  const cv = $('ch'), H = 230, [x, W] = hd(cv, H), s0 = yrs > 50 ? 0 : end - Math.round(yrs * 365.25), Q = S.filter(i => T.d[i] >= s0);
+  const cv = $('ch'), H = 230, [x, W] = hd(cv, H), s0 = from(end), Q = S.filter(i => T.d[i] >= s0);
   if (!Q.length) { x.fillStyle = '#5b6675'; x.fillText('선택한 기간의 거래가 없습니다.', 10, 24); return; }
   let lo = Infinity, hi = 0; for (const i of Q) { lo = Math.min(lo, T.p[i]); hi = Math.max(hi, T.p[i]); } const pad = (hi - lo || hi * .1) * .12; lo = Math.max(0, lo - pad); hi += pad;
   const L = 46, B = 22, X = d => L + (d - s0) / (end + 5 - s0) * (W - L - 8), Y = p => H - B - (p - lo) / (hi - lo) * (H - B - 8);
@@ -409,7 +413,7 @@ function syncP() {
   const no = !M.dongs || !M.cx;
   fillP('p3', b === '' ? '시군구를 먼저 선택' : no ? '불러오는 중' : '전체', b === '' || no ? [] : M.dongs.map((x, k) => [k, x[0] || '읍면동 자료 없음', x[1]]).filter(x => x[2] === b).sort(byNm), c);
   if (c !== '' && !cxOf) { cxOf = {}; M.cx.forEach((x, k) => (cxOf[x[1]] = cxOf[x[1]] || []).push([k, x[0], x[7], x[3] == null])); for (const k in cxOf) cxOf[k] = cxOf[k].sort(byNm).map(x => [x[0], `${x[1]} (${num(x[2])}건${x[3] ? ', 지도 위치 없음' : ''})`]); }
-  fillP('p4', c === '' ? '읍면동을 먼저 선택' : '전체', c === '' ? [] : cxOf[c] || [], d);
+  fillP('p4', c === '' ? '읍면동을 먼저 선택' : `전체(건수는 ${M.yrs[0]}년 이후)`, c === '' ? [] : cxOf[c] || [], d);
 }
 $('pick').addEventListener('change', e => {
   const v = k => $(k).value, id = e.target.id, one = id === 'p1' && v('p1') !== '' ? M.gus.map((x, k) => [k, x[2]]).filter(x => x[1] === +v('p1')) : [];
